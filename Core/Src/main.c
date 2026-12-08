@@ -21,6 +21,7 @@
 #include "usb_host.h"
 #include "seg7.h"
 
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -96,10 +97,6 @@ char *Save_Pointer;
 int Delay_msec = 0;
 int Delay_counter = 0;
 
-//int CRC_Tx = 0xd37e11c9;
-int CRC_Tx = 0xCA10190F;
-int CRC_Rx = 0;
-
 /* HELLO ECE-330L */
 char Message[] =
 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
@@ -161,9 +158,6 @@ int main(void)
   ADC1->SMPR2 |= 1; // 15 clock cycles per sample
   ADC1->CR2 |= 1;        // Turn on ADC1 by forcing bit 0 to 1 while keeping other bits unchanged
 
-  /*** Turn on CRC Clock in AHB1ENR to enable CRC hardware ***/
-  RCC->AHB1ENR |= 1 << 12; // Enable CRC clock (1 << 12)
-
   /*****************************************************************************************************
   These commands are handled as part of the MX_TIM7_Init() function and don't need to be enabled
   RCC->AHB1ENR |= 1<<5; // Enable clock for timer 7
@@ -181,10 +175,6 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-
-
-
-
   while (1)
   {
 	  int i,j;
@@ -195,32 +185,11 @@ int main(void)
 	  Delay_msec = 200;
 	  Animate_On = 1;
 
-	  //********* Reset CRC value ********************
-	  CRC->CR |= 1; // Set the CRC_CR reset bit to 1, resetting the CRC generator to 0xFFFFFFFF
-
-	  //********* Calculate CRC **********************
-	  for (int i = 0; i < Message_Length; i++) {
-		  CRC->DR = Message[i];
-	  }
-
 	  //********* Read CRC value into CRC_Rx  ********
-	  CRC_Rx = CRC->DR;
-
-	  GPIOD->ODR = CRC_Rx ^ CRC_Tx;  //XOR the sent and received CRC values and display on LEDs
 
 	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
 	  Animate_On = 0;            // Stop scrolling message
-	  Seven_Segment(CRC_Tx);     // Display CRC for sent message
 	  HAL_Delay(1000);           // Delay 1 second
-	  for (i=0 ; i<8 ; i++)      // Clear the display
-	  	  {
-	  		  Seven_Segment_Digit(i,SPACE,0);
-	  	  }
-
-	  HAL_Delay(500);           // Delay 1/2 second
-	  Seven_Segment(CRC_Rx);    // Display CRC calculated from received message
-	  HAL_Delay(1000);          // Delay for 1 second
-
 
     /* USER CODE BEGIN 3 */
   }

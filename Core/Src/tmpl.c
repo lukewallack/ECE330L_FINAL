@@ -53,51 +53,23 @@ struct {
 
 // player data
 player players[PLAYER_QUANTITY] = {
-    // player A's data
     [PLAYER_A] = {
-        // player A's maps
         .maps = {
-            // player A's ship map is empty when the game starts
-            [SHIP] = {
-                .horizontal = {
-                    { STILL, STILL, STILL, STILL, STILL, STILL, STILL,
-                    STILL, },
-                    { STILL, STILL, STILL, STILL, STILL, STILL, STILL,
-                    STILL, },
-                    { STILL, STILL, STILL, STILL, STILL, STILL, STILL,
-                    STILL, },
-                },
-                .vertical = {
-                    { STILL, STILL, STILL, STILL, STILL, STILL, STILL,
-                    STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
-                    { STILL, STILL, STILL, STILL, STILL, STILL, STILL,
-                    STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
-                },
-            },
-            // player A's shot map is empty when the game starts
-            [SHOT] = {
-                .horizontal = { 0 },
-                .vertical = { 0 },
-            }
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
         }
     },
-    // Player B's data
     [PLAYER_B] = {
-        // player B's maps
         .maps = {
-            // player B's ship map is empty when the game starts
-            [SHIP] = {
-                .horizontal = { 0 },
-                .vertical = { 0 },
-            },
-            // player B's shot map is empty when the game starts
-            [SHOT] = {
-                .horizontal = { 0 },
-                .vertical = { 0 },
-            }
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
         },
     },
 };
+
+static void populateStill(int amount) {
+
+}
 
 extern void input_poll (void) {
     // poll the switches
@@ -144,17 +116,17 @@ extern void draw_board (map _map) {
         // set the top segment based on the horizontal[0] map
         switch(_map.horizontal[0][i]) {
             case STILL:
-            _board[i] |= 0;
-            break;
+                _board[i] |= 0;
+                break;
             case HIT:
-            _board[i] |= SEG7_TOP;
-            break;
+                _board[i] |= SEG7_TOP;
+                break;
             case MISS:
-            _board[i] |= should_dim ? SEG7_TOP : 0;
-            break;
+                _board[i] |= should_dim ? SEG7_TOP : 0;
+                break;
             case CURSOR:
-            _board[i] |= should_blink ? SEG7_TOP : 0;
-            break;
+                _board[i] |= should_blink ? SEG7_TOP : 0;
+                break;
         }
         // todo: set the middle segment based on the horizontal[1] map
         //
