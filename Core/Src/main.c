@@ -177,9 +177,19 @@ int main(void)
 
   int scrollMsg = 1;
 
+  if (scrollMsg) {
+      scrollMsg = 0;
+      Message_Pointer = &Message[0];
+      Save_Pointer = &Message[0];
+      Message_Length = sizeof(Message)/sizeof(Message[0]);
+      Delay_msec = 200;
+      Animate_On = 1;
+  }
+  HAL_Delay(2500);
   while (1)
   {
-
+	  Animate_On = 0;
+	  HAL_Delay(1000);
 //      ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
 //      		  HAL_Delay(1);
 //      		  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
@@ -191,13 +201,7 @@ int main(void)
 //      			  	  	analog_value = ADC1->DR;// & 0x0FF0;
 //                      }
 
-      if (scrollMsg) {
-          scrollMsg = 0;
-          Save_Pointer = &Message[0];
-          Message_Length = sizeof(Message)/sizeof(Message[0]);
-          Delay_msec = 200;
-          Animate_On = 1;
-      }
+
 
 	  //********* Read CRC value into CRC_Rx  ********
 
