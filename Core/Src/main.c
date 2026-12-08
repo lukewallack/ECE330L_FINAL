@@ -182,9 +182,7 @@ int main(void)
   int analog_value;
   double pot_value;
 
-  while (1)
-  {
-
+  while (1) {
       ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
 	  HAL_Delay(1);
 	  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
