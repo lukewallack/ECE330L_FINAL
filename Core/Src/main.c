@@ -20,7 +20,7 @@
 #include "main.h"
 #include "usb_host.h"
 #include "seg7.h"
-
+#include "game.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -175,7 +175,6 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  scrollMsg = 0;
   Message_Pointer = &Message[0];
   Save_Pointer = &Message[0];
   Message_Length = sizeof(Message)/sizeof(Message[0]);
