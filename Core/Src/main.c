@@ -103,6 +103,11 @@ char Message[] =
 		CHAR_B,CHAR_A,CHAR_T,CHAR_T,CHAR_L,CHAR_E,SPACE,CHAR_S,CHAR_H,CHAR_I,CHAR_P,
 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
 
+char Message2[] =
+        {SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+        CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,CHAR_8,
+        SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
 
 
 /* Declare array for Song */
@@ -174,12 +179,23 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  int analog_value
 
   while (1)
   {
-	  int i,j;
 
-	  Message_Pointer = &Message[0];
+      ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
+      		  HAL_Delay(1);
+      		  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+
+      		  HAL_Delay(1);
+      		  if (ADC1->SR & 1<<1) // check for conversion completed
+      		  	  	  {
+      			  	  	/**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+      			  	  	analog_value = ADC1->DR;// & 0x0FF0;
+                      }
+
+	  Message_Pointer = analog_value > 1024 ? &Message[0] : &Message2[0];
 	  Save_Pointer = &Message[0];
 	  Message_Length = sizeof(Message)/sizeof(Message[0]);
 	  Delay_msec = 200;
