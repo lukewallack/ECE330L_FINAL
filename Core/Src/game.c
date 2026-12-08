@@ -20,12 +20,18 @@
 static void poll_switches ( void );
 static void poll_potentiometers ( void );
 static void store_message ( const char *p_message );
+
 static fn_state *state_start;
 static fn_state *state_p1_place;
 static fn_state *state_p2_place;
 static fn_state *state_p1_turn;
 static fn_state *state_p2_turn;
 static fn_state *state_result;
+
+static int analog_valuePA1;
+static int analog_valuePA2;
+static double normalizedPA1;
+static double normalizedPA2;
 
 // data
 static fn_state *_pfn_states[] = {
@@ -97,10 +103,30 @@ static void poll_switches (void) {
 }
 
 static void poll_potentiometers (void) {
-    // todo: iterate through each potentiometer and store the value in the
-    corresponding index of device_state._pa
-    //
-    // done
+
+    ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
+    HAL_Delay(1);
+    ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+
+    HAL_Delay(1);
+    if (ADC1->SR & 1<<1) // check for conversion completed
+    {
+        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+        analog_valuePA1 = ADC1->DR;// & 0x0FF0;
+        normalizedPA1 = analog_valuePA1; // some equation
+    }
+
+    ADC1->SQR3 = 2; // select ADC channel 0, change to ADC channel 1 for potentiometer
+    HAL_Delay(1);
+    ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+
+    HAL_Delay(1);
+    if (ADC1->SR & 1<<1) // check for conversion completed
+    {
+        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+        analog_valuePA2 = ADC1->DR;// & 0x0FF0;
+        normalizedPA2 = analog_valuePA2; // some equation
+    }
     return;
 }
 
@@ -168,6 +194,7 @@ extern void game_logic (void) {
     switch (state) {
         case STATE_START:
             if ( device_state.pc10 )
+                Animate_On = 0;
                 state = STATE_P1_PLACE;
             break;
         // player 1 places boats
@@ -214,7 +241,7 @@ extern void game_logic (void) {
 
 void state_start (void) {
     // todo
-    //
+    // we genuinely don't need any logic in here lol
     // done
     return;
 }

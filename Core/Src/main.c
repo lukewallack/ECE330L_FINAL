@@ -90,7 +90,7 @@ int Save_Note = 0;
 int Vibrato_Depth = 1;
 int Vibrato_Rate = 40;
 int Vibrato_Count = 0;
-char Animate_On = 0;
+extern char Animate_On = 0; // extern so we can access it in game.c
 char Message_Length = 0;
 char *Message_Pointer;
 char *Save_Pointer;
@@ -175,43 +175,19 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  int scrollMsg = 1;
+  scrollMsg = 0;
+  Message_Pointer = &Message[0];
+  Save_Pointer = &Message[0];
+  Message_Length = sizeof(Message)/sizeof(Message[0]);
+  Delay_msec = 200;
+  Animate_On = 1;
 
-  if (scrollMsg) {
-      scrollMsg = 0;
-      Message_Pointer = &Message[0];
-      Save_Pointer = &Message[0];
-      Message_Length = sizeof(Message)/sizeof(Message[0]);
-      Delay_msec = 200;
-      Animate_On = 1;
-  }
-  HAL_Delay(2500);
+  HAL_Delay(1);
   while (1)
   {
-	  Animate_On = 0;
-	  HAL_Delay(1000);
-//      ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
-//      		  HAL_Delay(1);
-//      		  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
-//
-//      		  HAL_Delay(1);
-//      		  if (ADC1->SR & 1<<1) // check for conversion completed
-//      		  	  	  {
-//      			  	  	/**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-//      			  	  	analog_value = ADC1->DR;// & 0x0FF0;
-//                      }
+	  game_logic();
 
-
-
-	  //********* Read CRC value into CRC_Rx  ********
-
-//	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-//	  Animate_On = 0;            // Stop scrolling message
-//	  HAL_Delay(1000);           // Delay 1 second
-
-    /* USER CODE BEGIN 3 */
   }
-  /* USER CODE END 3 */
 }
 
 /**
