@@ -69,6 +69,4 @@ typedef struct {
 
 typedef void (fn_state) ( void );
 
-extern int gameState;
-
 #endif /* SRC_GAME_H_ */
