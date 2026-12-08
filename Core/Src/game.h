@@ -69,4 +69,6 @@ typedef struct {
 
 typedef void (fn_state) ( void );
 
+void game_logic( void );
+
 #endif /* SRC_GAME_H_ */
