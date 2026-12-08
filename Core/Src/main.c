@@ -187,9 +187,9 @@ int main(void)
 
 	  //********* Read CRC value into CRC_Rx  ********
 
-//	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-//	  Animate_On = 0;            // Stop scrolling message
-//	  HAL_Delay(1000);           // Delay 1 second
+	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
+	  Animate_On = 0;            // Stop scrolling message
+	  HAL_Delay(1000);           // Delay 1 second
 
     /* USER CODE BEGIN 3 */
   }
