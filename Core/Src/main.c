@@ -179,33 +179,38 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  int analog_value;
-  double pot_value;
+  int analog_value
 
-  while (1) {
-      ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
-	  HAL_Delay(1);
-	  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+  bool scrollMsg = true;
 
-	  HAL_Delay(1);
-	  if (ADC1->SR & 1<<1) // check for conversion completed
-	  {
-		/**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-		analog_value = ADC1->DR;// & 0x0FF0;
-		pot_value = (double)analog_value / 4095; // 4095 max, 2 min
-	  }
+  while (1)
+  {
 
-	  Message_Pointer = analog_value > 128 ? &Message[0] : &Message2[0];
-	  Save_Pointer = &Message[0];
-	  Message_Length = sizeof(Message)/sizeof(Message[0]);
-	  Delay_msec = 200;
-	  Animate_On = 1;
+//      ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
+//      		  HAL_Delay(1);
+//      		  ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+//
+//      		  HAL_Delay(1);
+//      		  if (ADC1->SR & 1<<1) // check for conversion completed
+//      		  	  	  {
+//      			  	  	/**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+//      			  	  	analog_value = ADC1->DR;// & 0x0FF0;
+//                      }
+
+      if (scrollMsg) {
+          scrollMsg = false;
+          Message_Pointer = analog_value > 1024 ? &Message[0] : &Message2[0];
+          Save_Pointer = &Message[0];
+          Message_Length = sizeof(Message)/sizeof(Message[0]);
+          Delay_msec = 200;
+          Animate_On = 1;
+      }
 
 	  //********* Read CRC value into CRC_Rx  ********
 
-	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-	  Animate_On = 0;            // Stop scrolling message
-	  HAL_Delay(1000);           // Delay 1 second
+//	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
+//	  Animate_On = 0;            // Stop scrolling message
+//	  HAL_Delay(1000);           // Delay 1 second
 
     /* USER CODE BEGIN 3 */
   }
