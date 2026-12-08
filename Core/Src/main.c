@@ -179,9 +179,8 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  int analog_value
 
-  bool scrollMsg = true;
+  int scrollMsg = 1;
 
   while (1)
   {
@@ -198,8 +197,7 @@ int main(void)
 //                      }
 
       if (scrollMsg) {
-          scrollMsg = false;
-          Message_Pointer = analog_value > 1024 ? &Message[0] : &Message2[0];
+          scrollMsg = 0;
           Save_Pointer = &Message[0];
           Message_Length = sizeof(Message)/sizeof(Message[0]);
           Delay_msec = 200;
