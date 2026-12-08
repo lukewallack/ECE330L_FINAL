@@ -3,16 +3,14 @@
 #include "seg7.h"
 
 // enumeration definitions
-enum player_e
-{
+enum player_e {
     PLAYER_A, // <- 0
     PLAYER_B, // <- 1
     PLAYER_QUANTITY, // <- 2
 };
 
 // segment brightness
-enum map_segment_e
-{
+enum map_segment_e {
     STILL, // off = 0
     MISS, // dim = 1
     HIT, // bright = 2
@@ -20,15 +18,13 @@ enum map_segment_e
 };
 
 // ???
-enum map_type_e
-{
+enum map_type_e {
     SHIP,
     SHOT,
     MAP_TYPE_QUANTITY,
 };
 
-enum game_state_e
-{
+enum game_state_e {
     STATE_START,
     STATE_P1_PLACE,
     STATE_P2_PLACE,
@@ -37,8 +33,7 @@ enum game_state_e
     STATE_RESULT,
 };
 
-enum seg7_segments_e
-{
+enum seg7_segments_e {
     SEG7_TOP = (1 << 0),
     SEG7_TOP_RIGHT = (1 << 1),
     SEG7_BOTTOM_RIGHT = (1 << 2),
@@ -50,14 +45,12 @@ enum seg7_segments_e
 };
 
 // structure definitions
-typedef struct
-{
+typedef struct {
     unsigned char horizontal[3][8];
     unsigned char vertical[2][16];
 } map;
 
-typedef struct
-{
+typedef struct {
     int boats;
     map maps[MAP_TYPE_QUANTITY];
 } player;
