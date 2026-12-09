@@ -149,40 +149,106 @@ extern void draw_board (map _map) {
     // draw the horizontal segments
     for (size_t i = 0; i < 8; i++) {
         // set the top segment based on the horizontal[0] map
-        for (size_t j = 0; j < 3; j++) {
-            switch(_map.horizontal[j][i]) {
-                case STILL:
-                    _board[i] |= 0;
-                    break;
-                case HIT:
-                    _board[i] |= SEG7_TOP;
-                    break;
-                case MISS:
-                    _board[i] |= should_dim ? SEG7_TOP : 0;
-                    break;
-                case CURSOR:
-                    _board[i] |= should_blink ? SEG7_TOP : 0;
-                    break;
-            }
+        switch(_map.horizontal[0][i]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_TOP;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_TOP : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_TOP : 0;
+                break;
+        }
+        switch(_map.horizontal[1][i]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_MIDDLE;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_MIDDLE : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_MIDDLE : 0;
+                break;
+        }
+        switch(_map.horizontal[1][i]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_BOTTOM;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_BOTTOM : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_BOTTOM : 0;
+                break;
         }
     }
     // draw the vertical segments
     for (size_t i = 0; i < 8; i++) {
-        for (size_t j = 0; j < 2; j++) {
-            switch(_map.vertical[j][i]) {
-                case STILL:
-                    _board[i] |= 0;
-                    break;
-                case HIT:
-                    _board[i] |= SEG7_TOP;
-                    break;
-                case MISS:
-                    _board[i] |= should_dim ? SEG7_TOP : 0;
-                    break;
-                case CURSOR:
-                    _board[i] |= should_blink ? SEG7_TOP : 0;
-                    break;
-            }
+        switch(_map.vertical[0][2*i]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_TOP_LEFT;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_TOP_LEFT : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
+                break;
+        }
+        switch(_map.vertical[0][2*i+1]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_TOP_RIGHT;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_TOP_RIGHT : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
+                break;
+        }
+        switch(_map.vertical[1][2*i]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_BOTTOM_LEFT;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_BOTTOM_LEFT : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
+                break;
+        }
+        switch(_map.vertical[1][2*i+1]) {
+            case STILL:
+                _board[i] |= 0;
+                break;
+            case HIT:
+                _board[i] |= SEG7_BOTTOM_RIGHT;
+                break;
+            case MISS:
+                _board[i] |= should_dim ? SEG7_BOTTOM_RIGHT : 0;
+                break;
+            case CURSOR:
+                _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : 0;
+                break;
         }
     }
     // write the board array to the seven segment display
