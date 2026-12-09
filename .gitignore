@@ -1,2 +1,8 @@
 # ignore great annoyances
 *.o
+Debug/
+Release/
+.settings/
+.cproject
+.mxproject
+.project
