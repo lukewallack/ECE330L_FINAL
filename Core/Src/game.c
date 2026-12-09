@@ -199,10 +199,8 @@ void game_logic (void) {
     // state transition
     switch (state) {
         case STATE_START:
-            if (device_state.pc10) {
-                Animate_On = 0;
+            if (device_state.pc10)
                 state = STATE_P1_PLACE;
-            }
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
@@ -255,6 +253,7 @@ void state_start (void) {
 
 void state_p1_place (void) {
     // todo
+    Animate_On = 0;
     //
     // done
     return;
