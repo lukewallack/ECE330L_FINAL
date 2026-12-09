@@ -156,7 +156,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP : 0;
                 break;
         }
-        switch(_map.horizontal[2][i]) {
+        switch(_map.horizontal[1][i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -170,7 +170,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
         }
-        switch(_map.horizontal[1][i]) {
+        switch(_map.horizontal[2][i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -187,7 +187,7 @@ extern void draw_board (map _map) {
     }
     // draw the vertical segments
     for (size_t i = 0; i < 8; i++) {
-        switch(_map.vertical[0][2 * i + 1]) {
+        switch(_map.vertical[0][2 * i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -201,7 +201,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
         }
-        switch(_map.vertical[0][2 * i]) {
+        switch(_map.vertical[0][2 * i + 1]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -215,7 +215,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
                 break;
         }
-        switch(_map.vertical[1][2 * i + 1]) {
+        switch(_map.vertical[1][2 * i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -229,7 +229,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
         }
-        switch(_map.vertical[1][2 * i]) {
+        switch(_map.vertical[1][2 * i + 1]) {
             case STILL:
                 _board[i] |= 0;
                 break;
