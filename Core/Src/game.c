@@ -46,6 +46,8 @@ struct {
     bool pc11; // true IF PC11 is down ELSE false
     unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
     unsigned int time; // the time (in ms) since the board started (incremented by timer interrupt)
+    unsigned int normalizedX;
+    unsigned int normalizedY;
 } device_state = {
     .sw = 0,
     .ld = 0,
@@ -56,6 +58,8 @@ struct {
         0, // <- PA2
         0, // <- PA3
     },
+    .normalizedX = 0,
+    .normalizedY = 0,
 };
 
 // player data
@@ -124,6 +128,7 @@ static void poll_potentiometers (void) {
         /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
         device_state._pa[1] = ADC1->DR;// & 0x0FF0;
     }
+    normalizePot();
     return;
 }
 
@@ -252,9 +257,9 @@ extern void draw_board (map _map) {
     return;
 }
 
-int *normalizePot (int potX, int potY) {
-    int toRet[2] = {(int)(4.0 * potX / 4095.0), (int)(15 * potX / 4095.0)};
-    return toRet;
+void normalizePot () {
+    device_state.normalizedX = (int)(15 * device_state._pa[0] / 4095.0);
+    device_state.normalizedY = (int)(4.0 * device_state._pa[1] / 4095.0);
 }
 
 void game_logic (void) {
@@ -317,12 +322,12 @@ void game_logic (void) {
 /**
  *
  */
-map draw_cursor (map originalMap, int *normalizedPotVal) {
-    if (normalizedPotVal[1] % 2 == 0 && normalizedPotVal[1] < 5 && normalizedPotVal[0] < 16) {
-        originalMap.horizontal[normalizedPotVal[1] / 2][normalizedPotVal[0] / 2] = CURSOR;
+map draw_cursor (map originalMap) {
+    if (device_state.normalizedY % 2 == 0 && device_state.normalizedY < 5 && device_state.normalized < 16) {
+        originalMap.horizontal[device_state.normalizedY / 2][device_state.normalized / 2] = CURSOR;
     }
-    else if (normalizedPotVal[1] < 5 && normalizedPotVal[0] < 16) {
-        originalMap.vertical[normalizedPotVal[1] / 2][normalizedPotVal[0]] = CURSOR;
+    else if (device_state.normalizedY < 5 && device_state.normalized < 16) {
+        originalMap.vertical[device_state.normalizedY / 2][device_state.normalized] = CURSOR;
     }
     return originalMap;
 }
@@ -341,8 +346,7 @@ void state_p1_place (void) {
     // we draw the opposite map by itself
     //
     // done
-    draw_board(
-        draw_cursor(players[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], device_state._pa[1])));
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP]));
 
     return;
 }
