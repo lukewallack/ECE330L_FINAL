@@ -275,9 +275,6 @@ void game_logic (void) {
             // poll inputs for position and normalize them, passing into draw cursor
             // position of cursor determines whether draw cursor is hori or vert, then
             // we draw the opposite map by itself
-            draw_board(
-                draw_cursor(players[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], device_state._pa[1]))
-			);
             // transition
             if ( 0 )
                 state = STATE_P2_PLACE;
@@ -342,7 +339,8 @@ void state_p1_place (void) {
     Animate_On = 0;
     //
     // done
-    draw_board(players[PLAYER_A].maps[SHIP]);
+    draw_board(
+        draw_cursor(players[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], device_state._pa[1])));
 
     return;
 }
