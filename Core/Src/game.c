@@ -167,7 +167,7 @@ extern void draw_board (map _map) {
         }
     }
     // draw the vertical segments
-    for (size_t i = 0; i < 16; i++) {
+    for (size_t i = 0; i < 8; i++) {
         for (size_t j = 0; j < 2; j++) {
             switch(_map.vertical[j][i]) {
                 case STILL:
