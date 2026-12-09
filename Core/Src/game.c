@@ -324,6 +324,7 @@ map draw_cursor (map originalMap, int *normalizedPotVal) {
     else if (normalizedPotVal[1] < 5 && normalizedPotVal[0] < 16) {
         originalMap.vertical[normalizedPotVal[1] / 2][normalizedPotVal[0]] = CURSOR;
     }
+    return originalMap;
 }
 
 void state_start (void) {
