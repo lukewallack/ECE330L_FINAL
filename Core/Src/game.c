@@ -323,11 +323,11 @@ void game_logic (void) {
  *
  */
 map draw_cursor (map originalMap) {
-    if (device_state.normalizedY % 2 == 0 && device_state.normalizedY < 5 && device_state.normalized < 16) {
-        originalMap.horizontal[device_state.normalizedY / 2][device_state.normalized / 2] = CURSOR;
+    if (device_state.normalizedY % 2 == 0 && device_state.normalizedY < 5 && device_state.normalizedX < 16) {
+        originalMap.horizontal[device_state.normalizedY / 2][device_state.normalizedX / 2] = CURSOR;
     }
-    else if (device_state.normalizedY < 5 && device_state.normalized < 16) {
-        originalMap.vertical[device_state.normalizedY / 2][device_state.normalized] = CURSOR;
+    else if (device_state.normalizedY < 5 && device_state.normalizedX < 16) {
+        originalMap.vertical[device_state.normalizedY / 2][device_state.normalizedX] = CURSOR;
     }
     return originalMap;
 }
