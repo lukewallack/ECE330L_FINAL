@@ -71,6 +71,8 @@ typedef void (fn_state) ( void );
 
 void game_logic( void ); // TEMPORARY, THIS IS BAD. avoid directly accessing game logic in main.c for encapsulation purposes
 
+// function stubs
 extern void timer_step ( void );
+map draw_cursor (map, int*);
 
 #endif /* SRC_GAME_H_ */
