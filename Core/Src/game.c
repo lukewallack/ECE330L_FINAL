@@ -29,11 +29,6 @@ static fn_state state_p1_turn;
 static fn_state state_p2_turn;
 static fn_state state_result;
 
-static int analog_valuePA1;
-static int analog_valuePA2;
-static double normalizedPA1;
-static double normalizedPA2;
-
 // data
 static fn_state *const _pfn_states[] = {
     [STATE_START] = state_start,
@@ -116,8 +111,7 @@ static void poll_potentiometers (void) {
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
         /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-        analog_valuePA1 = ADC1->DR;// & 0x0FF0;
-        normalizedPA1 = analog_valuePA1; // some equation
+        device_state._pa[0] = ADC1->DR;// & 0x0FF0;
     }
 
     ADC1->SQR3 = 2; // select ADC channel 0, change to ADC channel 1 for potentiometer
@@ -128,8 +122,7 @@ static void poll_potentiometers (void) {
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
         /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-        analog_valuePA2 = ADC1->DR;// & 0x0FF0;
-        normalizedPA2 = analog_valuePA2; // some equation
+        device_state._pa[1] = ADC1->DR;// & 0x0FF0;
     }
     return;
 }
@@ -274,6 +267,13 @@ void game_logic (void) {
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
+            // poll inputs for position and normalize them, passing into draw cursor
+            // position of cursor determines whether draw cursor is hori or vert, then
+            // we draw the opposite map by itself
+            draw_board(
+                draw_cursor(
+                    player[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], normalizePot(device_state._pa[1]);
+                    ));
             // transition
             if ( 0 )
                 state = STATE_P2_PLACE;
@@ -312,6 +312,23 @@ void game_logic (void) {
     }
     // done
     return;
+}
+
+int *normalizePot (double potX, double potY) {
+    int toRet[2] = {(int)(5.0 * potX / 4095.0), (int)(16 * potX / 4095.0)}
+    return toRet;
+}
+
+/**
+ *
+ */
+map draw_cursor (map originalMap, int *normalizedPotVal) {
+    if (normalizedPotVal[1] % 2 == 0 && normalizedPotVal[1] < 5 && normalizedPotVal[0] < 16) {
+        originalMap.horizontal[normalizedPotVal[1] / 2][normalizedPotVal[0] / 2] = CURSOR;
+    }
+    else if (normalizedPotVal[1] < 5 && normalizedPotVal[0] < 16) {
+        originalMap.vertical[normalizedPotVal[1] / 2][normalizedPotVal[0]] = CURSOR;
+    }
 }
 
 void state_start (void) {
