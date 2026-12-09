@@ -261,7 +261,7 @@ void state_p1_place (void) {
     // todo
     //
     // done
-    draw_board();
+    draw_board(players[PLAYER_A].maps[SHIP]);
 
     return;
 }
