@@ -268,13 +268,11 @@ void game_logic (void) {
     switch (state) {
         case STATE_START:
             if (device_state.pc10)
+                Animate_On = 0;
                 state = STATE_P1_PLACE;
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
-            // poll inputs for position and normalize them, passing into draw cursor
-            // position of cursor determines whether draw cursor is hori or vert, then
-            // we draw the opposite map by itself
             // transition
             if ( 0 )
                 state = STATE_P2_PLACE;
@@ -336,7 +334,9 @@ void state_start (void) {
 
 void state_p1_place (void) {
     // todo
-    Animate_On = 0;
+    // poll inputs for position and normalize them, passing into draw cursor
+    // position of cursor determines whether draw cursor is hori or vert, then
+    // we draw the opposite map by itself
     //
     // done
     draw_board(
