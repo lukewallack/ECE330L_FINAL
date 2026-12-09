@@ -252,6 +252,11 @@ extern void draw_board (map _map) {
     return;
 }
 
+int *normalizePot (int potX, int potY) {
+    int toRet[2] = {(int)(4.0 * potX / 4095.0), (int)(15 * potX / 4095.0)};
+    return toRet;
+}
+
 void game_logic (void) {
     // static data
     static int state = STATE_START;
@@ -271,9 +276,8 @@ void game_logic (void) {
             // position of cursor determines whether draw cursor is hori or vert, then
             // we draw the opposite map by itself
             draw_board(
-                draw_cursor(
-                    player[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], normalizePot(device_state._pa[1]);
-                    ));
+                draw_cursor(players[PLAYER_A].maps[SHIP], normalizePot(device_state._pa[0], device_state._pa[1]))
+			);
             // transition
             if ( 0 )
                 state = STATE_P2_PLACE;
@@ -312,11 +316,6 @@ void game_logic (void) {
     }
     // done
     return;
-}
-
-int *normalizePot (int potX, int potY) {
-    int toRet[2] = {(int)(5.0 * potX / 4095.0), (int)(16 * potX / 4095.0)}
-    return toRet;
 }
 
 /**
