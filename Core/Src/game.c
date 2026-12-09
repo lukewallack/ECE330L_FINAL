@@ -64,42 +64,47 @@ struct {
 };
 
 // player data
-//player players[PLAYER_QUANTITY] = {
-//    [PLAYER_A] = {
-//        .maps = {
-//            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
-//            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
-//        }
-//    },
-//    [PLAYER_B] = {
-//        .maps = {
-//            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
-//            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
-//        },
-//    },
-//};
-//
-//static void populateStill(int amount) {
-//
-//}
-//
-//extern void input_poll (void) {
-//    // poll the switches
-//    poll_switches();
-//    // poll the potentiometers
-//    poll_potentiometers();
-//    // todo: poll any other input devices
-//    //
-//    // done
-//    return;
-//}
-//
-//static void poll_switches (void) {
-//    // todo: store the state of the switches in device_state.sw
-//    //
-//    // done
-//    return;
-//}
+player players[PLAYER_QUANTITY] = {
+    [PLAYER_A] = {
+        .maps = {
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
+        }
+    },
+    [PLAYER_B] = {
+        .maps = {
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
+        },
+    },
+};
+
+extern void input_poll (void) {
+    // poll the switches
+    poll_switches();
+    // poll the potentiometers
+    poll_potentiometers();
+    // done
+    return;
+}
+
+// Polls the switches and buttons pc10/pc11 as well, since
+// they are on the same GPIO port.
+static void poll_switches (void) {
+    // todo: store the state of the switches in device_state.sw
+    device_state.sw = 0;
+
+    // poll buttons by taking first two bits of GPIOC->IDR shifted 10 right
+    unsigned int inputData = GPIOC->IDR;
+    inputData >>= 10;
+    inputData &= 0b11; // we only care about the first two bits
+
+    device_state.pc10 = inputData == 2;
+    device_state.pc11 = inputData == 1;
+    HAL_Delay(50);
+    // done
+    return;
+}
 
 static void poll_potentiometers (void) {
 
@@ -187,14 +192,17 @@ static void poll_potentiometers (void) {
 void game_logic (void) {
     // static data
     static int state = STATE_START;
+    // poll every game frame
+    input_poll();
     // update
     _pfn_states[state]();
     // state transition
     switch (state) {
         case STATE_START:
-            if ( device_state.pc10 )
+            if (device_state.pc10) {
                 Animate_On = 0;
                 state = STATE_P1_PLACE;
+            }
             break;
         // player 1 places boats
         case STATE_P1_PLACE:

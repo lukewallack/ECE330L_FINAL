@@ -182,10 +182,8 @@ int main(void)
   Animate_On = 1;
 
   HAL_Delay(1);
-  while (1)
-  {
+  while (1) {
 	  game_logic();
-
   }
 }
 
