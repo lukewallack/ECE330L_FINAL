@@ -1,0 +1,295 @@
+/*
+ * game.c
+ *
+ *  Created on: Dec 8, 2026
+ *      Author: law
+ */
+
+/** !
+ * Battleship implementation
+ *
+ * @file game.c
+ *
+ * @author law
+ */
+
+// headers
+#include "game.h"
+#include <stdbool.h>
+
+// forward declarations
+static void poll_switches ( void );
+static void poll_potentiometers ( void );
+static void store_message ( const char *p_message );
+
+static fn_state state_start;
+static fn_state state_p1_place;
+static fn_state state_p2_place;
+static fn_state state_p1_turn;
+static fn_state state_p2_turn;
+static fn_state state_result;
+
+static int analog_valuePA1;
+static int analog_valuePA2;
+static double normalizedPA1;
+static double normalizedPA2;
+
+// data
+static fn_state *const _pfn_states[] = {
+    [STATE_START] = state_start,
+    [STATE_P1_PLACE] = state_p1_place,
+    [STATE_P2_PLACE] = state_p2_place,
+    [STATE_P1_TURN] = state_p1_turn,
+    [STATE_P2_TURN] = state_p2_turn,
+    [STATE_RESULT] = state_result,
+};
+
+struct {
+    unsigned short sw; // the switches (16 switches -> 16 bits -> short)
+    unsigned short ld; // the led's (16 leds -> 16 bits -> short)
+    bool pc10; // true IF PC10 is down ELSE false
+    bool pc11; // true IF PC11 is down ELSE false
+    unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
+    unsigned int time; // the time (in ms) since the board started (incremented by timer interrupt)
+} device_state = {
+    .sw = 0,
+    .ld = 0,
+    .pc10 = false,
+    .pc11 = false,
+    ._pa = {
+        0, // <- PA1
+        0, // <- PA2
+        0, // <- PA3
+    },
+};
+
+// player data
+player players[PLAYER_QUANTITY] = {
+    [PLAYER_A] = {
+        .maps = {
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
+        }
+    },
+    [PLAYER_B] = {
+        .maps = {
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
+        },
+    },
+};
+
+extern void input_poll (void) {
+    // poll the switches
+    poll_switches();
+    // poll the potentiometers
+    poll_potentiometers();
+    // done
+    return;
+}
+
+// Polls the switches and buttons pc10/pc11 as well, since
+// they are on the same GPIO port.
+static void poll_switches (void) {
+    // todo: store the state of the switches in device_state.sw
+    device_state.sw = 0;
+
+    // poll buttons by taking first two bits of GPIOC->IDR shifted 10 right
+    unsigned int inputData = GPIOC->IDR;
+    inputData >>= 10;
+    inputData &= 0b11; // we only care about the first two bits
+
+    device_state.pc10 = inputData == 2;
+    device_state.pc11 = inputData == 1;
+    HAL_Delay(50);
+    // done
+    return;
+}
+
+static void poll_potentiometers (void) {
+
+    ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
+    HAL_Delay(1);
+    ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+
+    HAL_Delay(1);
+    if (ADC1->SR & 1<<1) // check for conversion completed
+    {
+        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+        analog_valuePA1 = ADC1->DR;// & 0x0FF0;
+        normalizedPA1 = analog_valuePA1; // some equation
+    }
+
+    ADC1->SQR3 = 2; // select ADC channel 0, change to ADC channel 1 for potentiometer
+    HAL_Delay(1);
+    ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+
+    HAL_Delay(1);
+    if (ADC1->SR & 1<<1) // check for conversion completed
+    {
+        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+        analog_valuePA2 = ADC1->DR;// & 0x0FF0;
+        normalizedPA2 = analog_valuePA2; // some equation
+    }
+    return;
+}
+
+extern void timer_step (void) {
+    // increment the time
+    device_state.time++;
+    // done
+    return;
+}
+
+extern void draw_board (map _map) {
+    // initialized data
+    unsigned char _board[8] = { 0 };
+    bool should_dim = (device_state.time % 5 == 0 );
+    bool should_blink = ( (device_state.time / 250) % 2 == 0 );
+    // draw the horizontal segments
+    for (size_t i = 0; i < 8; i++) {
+        // set the top segment based on the horizontal[0] map
+        for (size_t j = 0; j < 3; j++) {
+            switch(_map.horizontal[j][i]) {
+                case STILL:
+                    _board[i] |= 0;
+                    break;
+                case HIT:
+                    _board[i] |= SEG7_TOP;
+                    break;
+                case MISS:
+                    _board[i] |= should_dim ? SEG7_TOP : 0;
+                    break;
+                case CURSOR:
+                    _board[i] |= should_blink ? SEG7_TOP : 0;
+                    break;
+            }
+        }
+    }
+    // draw the vertical segments
+    for (size_t i = 0; i < 8; i++) {
+        for (size_t j = 0; j < 2; j++) {
+            switch(_map.vertical[j][i]) {
+                case STILL:
+                    _board[i] |= 0;
+                    break;
+                case HIT:
+                    _board[i] |= SEG7_TOP;
+                    break;
+                case MISS:
+                    _board[i] |= should_dim ? SEG7_TOP : 0;
+                    break;
+                case CURSOR:
+                    _board[i] |= should_blink ? SEG7_TOP : 0;
+                    break;
+            }
+        }
+    }
+    // write the board array to the seven segment display
+    for(int i = 0; i < 8; i++)
+    GPIOE->ODR = (0XFF00 | ~_board[i]) & ~(1<<((7-i)+8)),
+    GPIOE->ODR |= 0xFF00;
+    // done
+    return;
+}
+
+void game_logic (void) {
+    // static data
+    static int state = STATE_START;
+    // poll every game frame
+    input_poll();
+    // update
+    _pfn_states[state]();
+    // state transition
+    switch (state) {
+        case STATE_START:
+            if (device_state.pc10) {
+                Animate_On = 0;
+                state = STATE_P1_PLACE;
+            }
+            break;
+        // player 1 places boats
+        case STATE_P1_PLACE:
+            // transition
+            if ( 0 )
+                state = STATE_P2_PLACE;
+            break;
+        // player 2 places boats
+        case STATE_P2_PLACE:
+            // transition
+            if ( 0 )
+                state = STATE_P2_PLACE;
+            break;
+        // player 1 takes a shot
+        case STATE_P1_TURN:
+            // transition
+            if ( 0 )
+                state = STATE_P2_TURN;
+            else if ( 0 )
+                state = STATE_RESULT;
+            break;
+        // player 2 takes a shot
+        case STATE_P2_TURN:
+            // transition
+            if ( 0 )
+                state = STATE_P1_TURN;
+            else
+                state = STATE_RESULT;
+            break;
+        // game over
+        case STATE_RESULT:
+            if ( device_state.pc10 )
+                state = STATE_START;
+            break;
+        // unknown state -> reset
+        default:
+            state = STATE_START;
+            break;
+    }
+    // done
+    return;
+}
+
+void state_start (void) {
+    // todo
+    // we genuinely don't need any logic in here lol
+    // done
+    return;
+}
+
+void state_p1_place (void) {
+    // todo
+    //
+    // done
+    draw_board(players[PLAYER_A].maps[SHIP]);
+
+    return;
+}
+
+void state_p2_place (void) {
+    // todo
+    //
+    // done
+    return;
+}
+
+void state_p1_turn (void) {
+    // todo
+    //
+    // done
+    return;
+}
+
+void state_p2_turn (void) {
+    // todo
+    //
+    // done
+    return;
+}
+
+void state_result (void) {
+    // todo
+    //
+    // done
+    return;
+}

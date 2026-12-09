@@ -20,7 +20,7 @@
 #include "main.h"
 #include "usb_host.h"
 #include "seg7.h"
-
+#include "game.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -90,7 +90,7 @@ int Save_Note = 0;
 int Vibrato_Depth = 1;
 int Vibrato_Rate = 40;
 int Vibrato_Count = 0;
-char Animate_On = 0;
+extern char Animate_On = 0; // extern so we can access it in game.c
 char Message_Length = 0;
 char *Message_Pointer;
 char *Save_Pointer;
@@ -175,25 +175,16 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  while (1)
-  {
-	  int i,j;
+  Message_Pointer = &Message[0];
+  Save_Pointer = &Message[0];
+  Message_Length = sizeof(Message)/sizeof(Message[0]);
+  Delay_msec = 200;
+  Animate_On = 1;
 
-	  Message_Pointer = &Message[0];
-	  Save_Pointer = &Message[0];
-	  Message_Length = sizeof(Message)/sizeof(Message[0]);
-	  Delay_msec = 200;
-	  Animate_On = 1;
-
-	  //********* Read CRC value into CRC_Rx  ********
-
-	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-	  Animate_On = 0;            // Stop scrolling message
-	  HAL_Delay(1000);           // Delay 1 second
-
-    /* USER CODE BEGIN 3 */
+  HAL_Delay(1);
+  while (1) {
+	  game_logic();
   }
-  /* USER CODE END 3 */
 }
 
 /**
