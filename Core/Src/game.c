@@ -314,7 +314,7 @@ void game_logic (void) {
     return;
 }
 
-int *normalizePot (double potX, double potY) {
+int *normalizePot (int potX, int potY) {
     int toRet[2] = {(int)(5.0 * potX / 4095.0), (int)(16 * potX / 4095.0)}
     return toRet;
 }
