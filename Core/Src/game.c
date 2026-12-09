@@ -134,15 +134,13 @@ static void poll_potentiometers (void) {
     return;
 }
 
-//extern void timer_step (void) {
-//    // todo: call this function from the SysTick handler
-//    //
-//    // increment the time
-//    device_state.time++;
-//    // done
-//    return;
-//}
-//
+extern void timer_step (void) {
+    // increment the time
+    device_state.time++;
+    // done
+    return;
+}
+
 extern void draw_board (map _map) {
     // initialized data
     unsigned char _board[8] = { 0 };
@@ -151,35 +149,41 @@ extern void draw_board (map _map) {
     // draw the horizontal segments
     for (size_t i = 0; i < 8; i++) {
         // set the top segment based on the horizontal[0] map
-        switch(_map.horizontal[0][i]) {
-            case STILL:
-                _board[i] |= 0;
-                break;
-            case HIT:
-                _board[i] |= SEG7_TOP;
-                break;
-            case MISS:
-                _board[i] |= should_dim ? SEG7_TOP : 0;
-                break;
-            case CURSOR:
-                _board[i] |= should_blink ? SEG7_TOP : 0;
-                break;
+        for (size_t j = 0; j < 3; j++) {
+            switch(_map.horizontal[j][i]) {
+                case STILL:
+                    _board[i] |= 0;
+                    break;
+                case HIT:
+                    _board[i] |= SEG7_TOP;
+                    break;
+                case MISS:
+                    _board[i] |= should_dim ? SEG7_TOP : 0;
+                    break;
+                case CURSOR:
+                    _board[i] |= should_blink ? SEG7_TOP : 0;
+                    break;
+            }
         }
-        // todo: set the middle segment based on the horizontal[1] map
-        //
-        // todo: set the bottom segment based on the horizontal[2] map
-        //
     }
     // draw the vertical segments
-    for (size_t i = 0; i < 8; i++) {
-        // todo: set the top left segment based on the vertical[0] map
-        //
-        // todo: set the top right segment based on the vertical[0] map
-        //
-        // todo: set the bottom left segment based on the vertical[1] map
-        //
-        // todo: set the bottom right segment based on the vertical[1] map
-        //
+    for (size_t i = 0; i < 16; i++) {
+        for (size_t j = 0; j < 2; j++) {
+            switch(_map.vertical[j][i]) {
+                case STILL:
+                    _board[i] |= 0;
+                    break;
+                case HIT:
+                    _board[i] |= SEG7_TOP;
+                    break;
+                case MISS:
+                    _board[i] |= should_dim ? SEG7_TOP : 0;
+                    break;
+                case CURSOR:
+                    _board[i] |= should_blink ? SEG7_TOP : 0;
+                    break;
+            }
+        }
     }
     // write the board array to the seven segment display
     for(int i = 0; i < 8; i++)

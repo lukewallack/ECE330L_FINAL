@@ -21,6 +21,7 @@
 #include "main.h"
 #include "stm32f4xx_it.h"
 #include "seg7.h"
+#include "game.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -185,9 +186,10 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
+    timer_step();
 
-COUNT++;  // Increment note duration counter
-Vibrato_Count++; // Increment the note vibrato effect counter
+    COUNT++;  // Increment note duration counter
+    Vibrato_Count++; // Increment the note vibrato effect counter
 
 /* This code applies vibrato to the current note that is playing  */
 if (Vibrato_Count >= Vibrato_Rate)
