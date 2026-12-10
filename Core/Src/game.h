@@ -27,6 +27,7 @@ enum map_segment_e {
     MISS, // dim = 1
     HIT, // bright = 2
     CURSOR, // blinking = 3
+    CURSOR_OVERLAP, // blinking + dim = 4
 };
 
 // ???
@@ -43,6 +44,7 @@ enum game_state_e {
     STATE_P1_TURN,
     STATE_P2_TURN,
     STATE_RESULT,
+    STATE_TRANSITION,
 };
 
 enum seg7_segments_e {
@@ -73,7 +75,9 @@ void game_logic( void ); // TEMPORARY, THIS IS BAD. avoid directly accessing gam
 
 // function prototypes
 extern void timer_step ( void );
-map draw_cursor (map);
+map draw_cursor (map, bool);
 void normalizePot();
+void scroll_message(char *, int);
+bool place_ship(map *, bool);
 
 #endif /* SRC_GAME_H_ */
