@@ -13,6 +13,7 @@
 // headers
 #include "main.h"
 #include "seg7.h"
+#include <stdbool.h>
 
 // enumeration definitions
 enum player_e {
@@ -79,5 +80,6 @@ map draw_cursor (map, bool);
 void normalizePot();
 void scroll_message(char *, int);
 bool place_ship(map *, bool);
+void determine_cursor_state(char *tile);
 
 #endif /* SRC_GAME_H_ */

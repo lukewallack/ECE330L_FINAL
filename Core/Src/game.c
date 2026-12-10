@@ -15,7 +15,6 @@
 
 // headers
 #include "game.h"
-#include <stdbool.h>
 
 // forward declarations
 static void poll_switches ( void );
@@ -166,7 +165,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_TOP : should_dim ? SEG7_TOP : 0; // correct?
+                _board[i] |= should_blink ? SEG7_TOP : should_dim ? SEG7_TOP : 0; // correct?
                 break;
         }
         switch(_map.horizontal[1][i]) {
@@ -183,7 +182,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_MIDDLE : should_dim ? SEG7_MIDDLE : 0; // correct?
+                _board[i] |= should_blink ? SEG7_MIDDLE : should_dim ? SEG7_MIDDLE : 0; // correct?
                 break;
         }
         switch(_map.horizontal[2][i]) {
@@ -200,7 +199,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_BOTTOM : should_dim ? SEG7_BOTTOM : 0; // correct?
+                _board[i] |= should_blink ? SEG7_BOTTOM : should_dim ? SEG7_BOTTOM : 0; // correct?
                 break;
         }
     }
@@ -220,7 +219,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_TOP_LEFT : should_dim ? SEG7_TOP_LEFT : 0; // correct?
+                _board[i] |= should_blink ? SEG7_TOP_LEFT : should_dim ? SEG7_TOP_LEFT : 0; // correct?
                 break;
         }
         switch(_map.vertical[0][2 * i + 1]) {
@@ -237,7 +236,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_TOP_RIGHT : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? SEG7_TOP_RIGHT : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i]) {
@@ -254,7 +253,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_BOTTOM_LEFT : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
+                _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i + 1]) {
@@ -271,7 +270,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
                 break;
         }
     }
@@ -333,30 +332,35 @@ void game_logic (void) {
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( 0 )
+            if ( 0 ) {
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
-            else if ( 0 )
+            }
+            else if ( 0 ) {
                 state = STATE_RESULT;
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
+            }
             break;
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( 0 )
+            if ( 0 ) {
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
-            else
+            }
+            else {
                 state = STATE_RESULT;
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
+            }
             break;
         // game over
         case STATE_RESULT:
-            if ( device_state.pc10 )
+            if ( device_state.pc10 ) {
                 state = STATE_START;
                 next_state = STATE_TRANSITION;
+            }
             break;
         // unknown state -> reset
         default:
@@ -380,7 +384,7 @@ int min(int n1, int n2) {
 
 // might need later
 int clip(int n, int lower, int upper) {
-    return max(lower, min(n, nax));
+    return max(lower, min(n, upper));
 }
 
 /**
@@ -406,7 +410,7 @@ map draw_cursor (map currentMap, bool isDoubleSize) {
 }
 
 // helper method to clean up draw_cursor
-void determine_cursor_state(int *tile) {
+void determine_cursor_state(char *tile) {
     *tile = *tile == STILL ? CURSOR : CURSOR_OVERLAP;
 }
 
@@ -458,16 +462,14 @@ void state_p1_place (void) {
     // we draw the opposite map by itself
     //
     // done
-    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP]));
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
 
     return;
 }
 
 void state_p2_place (void) {
     // todo
-    //
-    // done
-    draw_board(draw_cursor(players[PLAYER_B].maps[SHIP]));
+    draw_board(draw_cursor(players[PLAYER_B].maps[SHIP], false));
     return;
 }
 
@@ -515,7 +517,7 @@ void state_transition (void) {
         case STATE_TRANSITION:
             // should never happen
             break;
-        case default:
+        default:
             // should never happen
             break;
     }
