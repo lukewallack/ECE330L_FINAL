@@ -15,6 +15,7 @@
 
 // headers
 #include "game.h"
+#include <math.h>
 
 // forward declarations
 static void poll_switches ( void );
@@ -104,7 +105,6 @@ static void poll_switches (void) {
 
     device_state.pc10 = inputData == 2;
     device_state.pc11 = inputData == 1;
-    HAL_Delay(50);
     // done
     return;
 }
@@ -283,8 +283,8 @@ extern void draw_board (map _map) {
 }
 
 void normalizePot () {
-    device_state.normalizedX = (int)(15 * device_state._pa[0] / 4095.0);
-    device_state.normalizedY = (int)(4.0 * device_state._pa[1] / 4095.0);
+    device_state.normalizedX = lround((15 * device_state._pa[0] / 4095.0));
+    device_state.normalizedY = lround((4.0 * device_state._pa[1] / 4095.0));
 }
 
 void game_logic (void) {
