@@ -98,7 +98,7 @@ int Delay_msec = 0;
 int Delay_counter = 0;
 
 /* HELLO ECE-330L */
-char Message[] =
+extern char Message[] = // extern so we can access it in game.c
 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
 		CHAR_B,CHAR_A,CHAR_T,CHAR_T,CHAR_L,CHAR_E,SPACE,CHAR_S,CHAR_H,CHAR_I,CHAR_P,
 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};

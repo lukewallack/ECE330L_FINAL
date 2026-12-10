@@ -15,7 +15,6 @@
 
 // headers
 #include "game.h"
-#include <stdbool.h>
 
 // forward declarations
 static void poll_switches ( void );
@@ -28,6 +27,10 @@ static fn_state state_p2_place;
 static fn_state state_p1_turn;
 static fn_state state_p2_turn;
 static fn_state state_result;
+static fn_state state_transition;
+
+// current state stored inside game_logic, next state needed outside
+static int next_state;
 
 // data
 static fn_state *const _pfn_states[] = {
@@ -37,6 +40,7 @@ static fn_state *const _pfn_states[] = {
     [STATE_P1_TURN] = state_p1_turn,
     [STATE_P2_TURN] = state_p2_turn,
     [STATE_RESULT] = state_result,
+    [STATE_TRANSITION] = state_transition,
 };
 
 struct {
@@ -160,6 +164,9 @@ extern void draw_board (map _map) {
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_TOP : 0;
                 break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_TOP : should_dim ? SEG7_TOP : 0; // correct?
+                break;
         }
         switch(_map.horizontal[1][i]) {
             case STILL:
@@ -174,6 +181,9 @@ extern void draw_board (map _map) {
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_MIDDLE : should_dim ? SEG7_MIDDLE : 0; // correct?
+                break;
         }
         switch(_map.horizontal[2][i]) {
             case STILL:
@@ -187,6 +197,9 @@ extern void draw_board (map _map) {
                 break;
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_BOTTOM : 0;
+                break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_BOTTOM : should_dim ? SEG7_BOTTOM : 0; // correct?
                 break;
         }
     }
@@ -205,6 +218,9 @@ extern void draw_board (map _map) {
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_TOP_LEFT : should_dim ? SEG7_TOP_LEFT : 0; // correct?
+                break;
         }
         switch(_map.vertical[0][2 * i + 1]) {
             case STILL:
@@ -218,6 +234,9 @@ extern void draw_board (map _map) {
                 break;
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
+                break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_TOP_RIGHT : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i]) {
@@ -233,6 +252,9 @@ extern void draw_board (map _map) {
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
+                break;
         }
         switch(_map.vertical[1][2 * i + 1]) {
             case STILL:
@@ -246,6 +268,9 @@ extern void draw_board (map _map) {
                 break;
             case CURSOR:
                 _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : 0;
+                break;
+            case CURSOR_OVERLAP:
+                _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
                 break;
         }
     }
@@ -265,71 +290,162 @@ void normalizePot () {
 void game_logic (void) {
     // static data
     static int state = STATE_START;
+    next_state = STATE_P1_PLACE;
     // poll every game frame
     input_poll();
     // update
     _pfn_states[state]();
     // state transition
     switch (state) {
-        case STATE_START:
+        case STATE_TRANSITION:
             if (device_state.pc10) {
                 Animate_On = 0;
-                state = STATE_P1_PLACE;
+                state = next_state;
+                next_state = STATE_TRANSITION;
+            }
+            break;
+        case STATE_START:
+            if (device_state.pc10) {
+                state = STATE_TRANSITION;
+                next_state = STATE_P1_PLACE;
+                /*
+                    will start scrolling msg on each transition only putting that one
+                    here for now as I'm not sure the function works yet
+                 */
+                // scroll_message ("P1 PLACE SHIPS", 14);
             }
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
             // transition
             if ( 0 )
-                state = STATE_P2_PLACE;
+                state = STATE_TRANSITION;
+                next_state = STATE_P2_PLACE;
             break;
         // player 2 places boats
         case STATE_P2_PLACE:
             // transition
             if ( 0 )
-                state = STATE_P2_PLACE;
+                state = STATE_TRANSITION;
+                next_state = STATE_P1_TURN; // ?
             break;
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( 0 )
-                state = STATE_P2_TURN;
-            else if ( 0 )
+            if ( 0 ) {
+                state = STATE_TRANSITION;
+                next_state = STATE_P2_TURN;
+            }
+            else if ( 0 ) {
                 state = STATE_RESULT;
+                // we don't need a transition state before the end of the game
+                next_state = STATE_TRANSITION;
+            }
             break;
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( 0 )
-                state = STATE_P1_TURN;
-            else
+            if ( 0 ) {
+                state = STATE_TRANSITION;
+                next_state = STATE_P1_TURN;
+            }
+            else {
                 state = STATE_RESULT;
+                // we don't need a transition state before the end of the game
+                next_state = STATE_TRANSITION;
+            }
             break;
         // game over
         case STATE_RESULT:
-            if ( device_state.pc10 )
+            if ( device_state.pc10 ) {
                 state = STATE_START;
+                next_state = STATE_TRANSITION;
+            }
             break;
         // unknown state -> reset
         default:
             state = STATE_START;
+            next_state = STATE_TRANSITION;
             break;
     }
     // done
     return;
 }
 
+// need
+int max(int n1, int n2) {
+    return n1 > n2 ? n1 : n2;
+}
+
+// might need later
+int min(int n1, int n2) {
+    return n1 < n2 ? n1 : n2;
+}
+
+// might need later
+int clip(int n, int lower, int upper) {
+    return max(lower, min(n, upper));
+}
+
 /**
- *
+ * Draws the cursor.
  */
-map draw_cursor (map originalMap) {
-    if (device_state.normalizedY % 2 == 0 && device_state.normalizedY < 5 && device_state.normalizedX < 16) {
-        originalMap.horizontal[device_state.normalizedY / 2][device_state.normalizedX / 2] = CURSOR;
+map draw_cursor (map currentMap, bool isDoubleSize) {
+    int Y = device_state.normalizedY;
+    int X = device_state.normalizedX;
+    int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
+    if (isDoubleSize) {
+        Y = horiOrVert ? Y : 1;
+        X = horiOrVert ? max(X, 13) : X;
     }
-    else if (device_state.normalizedY < 5 && device_state.normalizedX < 16) {
-        originalMap.vertical[device_state.normalizedY / 2][device_state.normalizedX] = CURSOR;
+
+    if (horiOrVert) {
+        determine_cursor_state(&currentMap.horizontal[Y / 2][X / 2]);
+        if (isDoubleSize) { determine_cursor_state(&currentMap.horizontal[Y / 2][(X + 2) / 2]); } // correct?
+    } else if (Y < 5 && X < 16) {
+        determine_cursor_state(&currentMap.vertical[Y / 2][X]);
+        if (isDoubleSize) { determine_cursor_state(&currentMap.vertical[3][X]); }  // correct.
     }
-    return originalMap;
+    return currentMap;
+}
+
+// helper method to clean up draw_cursor
+void determine_cursor_state(char *tile) {
+    *tile = *tile == STILL ? CURSOR : CURSOR_OVERLAP;
+}
+
+bool place_ship(map *shipMap, bool isDoubleSize) {
+    int Y = device_state.normalizedY;
+    int X = device_state.normalizedX;
+    int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
+    if (isDoubleSize) {
+        Y = horiOrVert ? Y : 1;
+        X = horiOrVert ? max(X, 13) : X;
+    }
+    bool isShip = false;
+
+    if (horiOrVert) {
+        isShip |= shipMap->horizontal[Y / 2][X / 2] == SHIP;
+        shipMap->horizontal[Y / 2][X / 2] = SHIP;
+        if (isDoubleSize && !isShip) {
+            isShip |= shipMap->horizontal[Y / 2][(X + 2) / 2] == SHIP;
+            shipMap->horizontal[Y / 2][(X + 2) / 2] = SHIP;
+        } // correct?
+    }
+    else if (Y < 5 && X < 16) {
+        isShip |= shipMap->vertical[Y / 2][X] == SHIP;
+        shipMap->vertical[Y / 2][X] = SHIP;
+        if (isDoubleSize && !isShip) {
+            isShip |= shipMap->vertical[3][X] == SHIP;
+            isShip |= shipMap->vertical[3][X] = SHIP;
+        }  // correct.
+    }
+    return !isShip;
+}
+
+
+int shoot(map shotMap) {
+    // todo
 }
 
 void state_start (void) {
@@ -346,15 +462,14 @@ void state_p1_place (void) {
     // we draw the opposite map by itself
     //
     // done
-    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP]));
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
 
     return;
 }
 
 void state_p2_place (void) {
     // todo
-    //
-    // done
+    draw_board(draw_cursor(players[PLAYER_B].maps[SHIP], false));
     return;
 }
 
@@ -378,3 +493,51 @@ void state_result (void) {
     // done
     return;
 }
+
+void state_transition (void) {
+    // todo
+    //
+    // done
+    switch (next_state) {
+        case STATE_START:
+            if (device_state.pc11) {
+            // todo
+            }
+            break;
+        case STATE_P1_PLACE:
+            break;
+        case STATE_P2_PLACE:
+            break;
+        case STATE_P1_TURN:
+            break;
+        case STATE_P2_TURN:
+            break;
+        case STATE_RESULT:
+            break;
+        case STATE_TRANSITION:
+            // should never happen
+            break;
+        default:
+            // should never happen
+            break;
+    }
+    return;
+}
+
+/**
+ *  this might work?
+ */
+void scroll_message (char *message, int n) {
+    char messageArr[n + 20];
+    for (int i = 0; i < 10; i++) {
+        messageArr[i] = SPACE; // not sure if this will work we might have to #include "main.h"
+    }
+    for (int i = 10; i < n + 10; i++) {
+        messageArr[i] = message[i - 10];
+    }
+    for (int i = n + 10; i < n + 20; i++) {
+        messageArr[i] = SPACE;
+    }
+    Animate_On = 1;
+}
+
