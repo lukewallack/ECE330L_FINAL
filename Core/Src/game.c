@@ -118,7 +118,7 @@ static void poll_potentiometers (void) {
     HAL_Delay(1);
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
-        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+    	// Update PA1 value in device_state
         device_state._pa[0] = ADC1->DR;// & 0x0FF0;
     }
 
@@ -129,7 +129,7 @@ static void poll_potentiometers (void) {
     HAL_Delay(1);
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
-        /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
+        // Update PA2 value in device_state
         device_state._pa[1] = ADC1->DR;// & 0x0FF0;
     }
     normalizePot();

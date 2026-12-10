@@ -65,8 +65,6 @@ void MX_USB_HOST_Process(void);
 
 /* USER CODE BEGIN PFP */
 //void Play_Note(int note,int size,int tempo,int space);
-//extern void Seven_Segment_Digit (unsigned char digit, unsigned char hex_char, unsigned char dot);
-//extern void Seven_Segment(unsigned int HexValue);
 
 /* USER CODE END PFP */
 
@@ -97,17 +95,14 @@ char *Save_Pointer;
 int Delay_msec = 0;
 int Delay_counter = 0;
 
-/* HELLO ECE-330L */
+/* battleship message */
 extern char Message[] = // extern so we can access it in game.c
 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
 		CHAR_B,CHAR_A,CHAR_T,CHAR_T,CHAR_L,CHAR_E,SPACE,CHAR_S,CHAR_H,CHAR_I,CHAR_P,
 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
 
-
-
 /* Declare array for Song */
 Music Song[100];
-
 
 /* USER CODE END 0 */
 
@@ -181,7 +176,7 @@ int main(void)
   Delay_msec = 200;
   Animate_On = 1;
 
-  HAL_Delay(1);
+  // Main loop
   while (1) {
 	  game_logic();
   }
