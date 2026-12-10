@@ -29,11 +29,6 @@ static fn_state state_p1_turn;
 static fn_state state_p2_turn;
 static fn_state state_result;
 
-static int analog_valuePA1;
-static int analog_valuePA2;
-static double normalizedPA1;
-static double normalizedPA2;
-
 // data
 static fn_state *const _pfn_states[] = {
     [STATE_START] = state_start,
@@ -51,6 +46,8 @@ struct {
     bool pc11; // true IF PC11 is down ELSE false
     unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
     unsigned int time; // the time (in ms) since the board started (incremented by timer interrupt)
+    unsigned int normalizedX;
+    unsigned int normalizedY;
 } device_state = {
     .sw = 0,
     .ld = 0,
@@ -61,6 +58,8 @@ struct {
         0, // <- PA2
         0, // <- PA3
     },
+    .normalizedX = 0,
+    .normalizedY = 0,
 };
 
 // player data
@@ -116,8 +115,7 @@ static void poll_potentiometers (void) {
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
         /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-        analog_valuePA1 = ADC1->DR;// & 0x0FF0;
-        normalizedPA1 = analog_valuePA1; // some equation
+        device_state._pa[0] = ADC1->DR;// & 0x0FF0;
     }
 
     ADC1->SQR3 = 2; // select ADC channel 0, change to ADC channel 1 for potentiometer
@@ -128,9 +126,9 @@ static void poll_potentiometers (void) {
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
         /**** DISPLAY VOLTS 1'S DIGIT ON DISPLAY 7 ****/
-        analog_valuePA2 = ADC1->DR;// & 0x0FF0;
-        normalizedPA2 = analog_valuePA2; // some equation
+        device_state._pa[1] = ADC1->DR;// & 0x0FF0;
     }
+    normalizePot();
     return;
 }
 
@@ -177,7 +175,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
         }
-        switch(_map.horizontal[1][i]) {
+        switch(_map.horizontal[2][i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -194,7 +192,7 @@ extern void draw_board (map _map) {
     }
     // draw the vertical segments
     for (size_t i = 0; i < 8; i++) {
-        switch(_map.vertical[0][2*i]) {
+        switch(_map.vertical[0][2 * i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -208,7 +206,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
         }
-        switch(_map.vertical[0][2*i+1]) {
+        switch(_map.vertical[0][2 * i + 1]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -222,7 +220,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
                 break;
         }
-        switch(_map.vertical[1][2*i]) {
+        switch(_map.vertical[1][2 * i]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -236,7 +234,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
         }
-        switch(_map.vertical[1][2*i+1]) {
+        switch(_map.vertical[1][2 * i + 1]) {
             case STILL:
                 _board[i] |= 0;
                 break;
@@ -259,6 +257,11 @@ extern void draw_board (map _map) {
     return;
 }
 
+void normalizePot () {
+    device_state.normalizedX = (int)(15 * device_state._pa[0] / 4095.0);
+    device_state.normalizedY = (int)(4.0 * device_state._pa[1] / 4095.0);
+}
+
 void game_logic (void) {
     // static data
     static int state = STATE_START;
@@ -269,8 +272,10 @@ void game_logic (void) {
     // state transition
     switch (state) {
         case STATE_START:
-            if (device_state.pc10)
+            if (device_state.pc10) {
+                Animate_On = 0;
                 state = STATE_P1_PLACE;
+            }
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
@@ -314,6 +319,19 @@ void game_logic (void) {
     return;
 }
 
+/**
+ *
+ */
+map draw_cursor (map originalMap) {
+    if (device_state.normalizedY % 2 == 0 && device_state.normalizedY < 5 && device_state.normalizedX < 16) {
+        originalMap.horizontal[device_state.normalizedY / 2][device_state.normalizedX / 2] = CURSOR;
+    }
+    else if (device_state.normalizedY < 5 && device_state.normalizedX < 16) {
+        originalMap.vertical[device_state.normalizedY / 2][device_state.normalizedX] = CURSOR;
+    }
+    return originalMap;
+}
+
 void state_start (void) {
     // todo
     // we genuinely don't need any logic in here lol
@@ -323,10 +341,12 @@ void state_start (void) {
 
 void state_p1_place (void) {
     // todo
-    Animate_On = 0;
+    // poll inputs for position and normalize them, passing into draw cursor
+    // position of cursor determines whether draw cursor is hori or vert, then
+    // we draw the opposite map by itself
     //
     // done
-    draw_board(players[PLAYER_A].maps[SHIP]);
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP]));
 
     return;
 }
