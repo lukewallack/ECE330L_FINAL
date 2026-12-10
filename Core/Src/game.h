@@ -70,6 +70,13 @@ typedef struct {
     map maps[MAP_TYPE_QUANTITY];
 } player;
 
+typedef struct {
+	bool last_raw;		 // raw button input from IDR
+	bool stable;
+	bool pressed;		 // true after debounce, debounced button val
+	uint32_t last_press; // tick when raw initially changes
+} button;
+
 typedef void (fn_state) ( void );
 
 void game_logic( void ); // TEMPORARY, THIS IS BAD. avoid directly accessing game logic in main.c for encapsulation purposes

@@ -16,11 +16,15 @@
 // headers
 #include "game.h"
 #include <math.h>
+#define DEBOUNCE_VALUE 30
 
 // forward declarations
 static void poll_switches ( void );
 static void poll_potentiometers ( void );
 static void store_message ( const char *p_message );
+
+// buttons
+static button btn10, btn11; // pc10/pc11 buttons
 
 static fn_state state_start;
 static fn_state state_p1_place;
@@ -83,6 +87,19 @@ player players[PLAYER_QUANTITY] = {
     },
 };
 
+// button debounce function, takes a button, raw value from the IDR, and
+// a timestamp from HAL_GetTick to debounce for DEBOUCE_VALUE time.
+static void debounce_button(button *b, bool raw, uint32_t now) {
+	b->pressed = false;
+	if (raw != b->last_raw) { // update current button values
+		b->last_raw = raw;
+		b->last_press = now;
+	} else if (raw != b->stable && (now - b->last_press) > DEBOUNCE_VALUE) { // button debounced
+		b->stable = raw;
+		if (raw) b->pressed = true;
+	}
+}
+
 extern void input_poll (void) {
     // poll the switches
     poll_switches();
@@ -103,8 +120,12 @@ static void poll_switches (void) {
     inputData >>= 10;
     inputData &= 0b11; // we only care about the first two bits
 
-    device_state.pc10 = inputData == 2;
-    device_state.pc11 = inputData == 1;
+    uint32_t now = HAL_GetTick(); // current time, used to find deltaTime in debounce
+    debounce_button(&btn10, inputData & 0b1, now);
+    debounce_button(&btn11, (inputData >> 1) & 0b1, now);
+
+    device_state.pc10 = btn10.pressed;
+    device_state.pc11 = btn11.pressed;
     // done
     return;
 }
