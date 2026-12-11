@@ -1,16 +1,9 @@
-/*
- * game.c
- *
- *  Created on: Dec 8, 2026
- *      Author: law
- */
-
 /** !
  * Battleship implementation
  *
  * @file game.c
  *
- * @author law
+ * @author lukew, shane
  */
 
 // headers
@@ -22,15 +15,15 @@
 #define DEBOUNCE_VALUE 30
 #define MAX_MESSAGE_CHARS 80
 
-// forward declarations
+// Forward declarations
 static void poll_switches ( void );
 static void poll_potentiometers ( void );
 static void store_message ( const char *p_message );
 
-// buttons
+// Button declarations
 static button btn10, btn11; // pc10/pc11 buttons
 
-// message related variables
+// Message related variables
 extern char Animate_On = 0;
 char Message_Length = 0;
 char *Message_Pointer;
@@ -39,7 +32,7 @@ int Delay_msec = 0;
 int Delay_counter = 0;
 static char scroll_buffer[MAX_MESSAGE_CHARS + 20];
 
-// state functions
+// Game state functions
 static fn_state state_start;
 static fn_state state_p1_place;
 static fn_state state_p2_place;
@@ -48,13 +41,13 @@ static fn_state state_p2_turn;
 static fn_state state_result;
 static fn_state state_transition;
 
-// current state stored inside game_logic, next state needed outside
+// Game state related variables
 static int state = STATE_START;
 static int next_state = STATE_P1_PLACE;
 static bool turnEnded = false;
 static bool gameWon = false;
 
-// map game states to respective functions
+// Map game states to respective state functions
 static fn_state *const _pfn_states[] = {
     [STATE_START] = state_start,
     [STATE_P1_PLACE] = state_p1_place,
@@ -65,6 +58,8 @@ static fn_state *const _pfn_states[] = {
     [STATE_TRANSITION] = state_transition,
 };
 
+// device_state: Struct that stores all of our peripheral data so that we can
+// easily access it in our game functions.
 struct {
     unsigned short sw; // the switches (16 switches -> 16 bits -> short)
     unsigned short ld; // the led's (16 leds -> 16 bits -> short)
@@ -88,7 +83,7 @@ struct {
     .normalizedY = 0,
 };
 
-// player data
+// Player data initial set up (null initialize all maps/boats).
 player players[PLAYER_QUANTITY] = {
     [PLAYER_A] = {
     	.boats = 0,
@@ -152,7 +147,7 @@ void createMaps() {
 
 }
 
-// button debounce function, takes a button, raw value from the IDR, and
+// Button debounce function. Takes a button, raw value from the IDR, and
 // a timestamp from HAL_GetTick to debounce for DEBOUCE_VALUE time.
 static void debounce_button(button *b, bool raw, uint32_t now) {
 	b->pressed = false;
@@ -165,33 +160,31 @@ static void debounce_button(button *b, bool raw, uint32_t now) {
 	}
 }
 
+// Polls input every game frame by calling poll_switches and poll_potentiometers.
 extern void input_poll (void) {
     // poll the switches
     poll_switches();
     // poll the potentiometers
     poll_potentiometers();
-    // done
     return;
 }
 
 // Polls the switches and buttons pc10/pc11 as well, since
 // they are on the same GPIO port.
 static void poll_switches (void) {
-    // todo: store the state of the switches in device_state.sw
-    device_state.sw = 0;
+    device_state.sw = 0; // We don't use the switch at all so just set to 0.
 
     // poll buttons by taking first two bits of GPIOC->IDR shifted 10 right
     unsigned int inputData = GPIOC->IDR;
     inputData >>= 10;
     inputData &= 0b11; // we only care about the first two bits
 
-    uint32_t now = HAL_GetTick(); // current time, used to find deltaTime in debounce
+    uint32_t now = HAL_GetTick(); // current time, used to find delta time in debounce
     debounce_button(&btn10, !(inputData & 0b1), now);
     debounce_button(&btn11, !((inputData >> 1) & 0b1), now);
 
     device_state.pc10 = btn10.pressed;
     device_state.pc11 = btn11.pressed;
-    // done
     return;
 }
 
@@ -230,7 +223,6 @@ static void poll_potentiometers (void) {
 extern void timer_step (void) {
     // increment the time
     device_state.time++;
-    // done
     return;
 }
 
@@ -239,7 +231,7 @@ extern void draw_board (map _map) {
     unsigned char _board[8] = { 0 };
     bool should_dim = (device_state.time % 25 == 0 );
     bool should_blink = ( (device_state.time / 250) % 2 == 0 );
-    // todo draw ship segments as solid segments when map is a SHIP map.
+
     // draw the horizontal segments
     for (size_t i = 0; i < 8; i++) {
         // set the top segment based on the horizontal[0] map
@@ -377,7 +369,6 @@ extern void draw_board (map _map) {
     for(int i = 0; i < 8; i++)
     GPIOE->ODR = (0XFF00 | ~_board[i]) & ~(1<<((7-i)+8)),
     GPIOE->ODR |= 0xFF00;
-    // done
     return;
 }
 
@@ -396,9 +387,9 @@ void normalizePot () {
 void game_logic (void) {
     // poll every game frame
     input_poll();
-    // update
+    // call current state function
     _pfn_states[state]();
-    // state transition
+    // state transitions (game FSM)
     switch (state) {
         case STATE_TRANSITION:
             if (device_state.pc10) {
@@ -490,19 +481,14 @@ void game_logic (void) {
     return;
 }
 
-// need
+// Returns the maximum of two ints.
 int max(int n1, int n2) {
     return n1 > n2 ? n1 : n2;
 }
 
-// might need later
+// Returns the minimum of two ints.
 int min(int n1, int n2) {
     return n1 < n2 ? n1 : n2;
-}
-
-// might need later
-int clip(int n, int lower, int upper) {
-    return max(lower, min(n, upper));
 }
 
 /**
@@ -615,6 +601,7 @@ bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile, int play
     return retVal;
 }
 
+// STATE FUNCTION: Start of game.
 void state_start (void) {
 	INDEX = 0; // reset song index + other song vars
 	TONE = 0;
@@ -623,12 +610,8 @@ void state_start (void) {
     return;
 }
 
+// STATE FUNCTION: Player 1 places their ships.
 void state_p1_place (void) {
-    // todo
-    // poll inputs for position and normalize them, passing into draw cursor
-    // position of cursor determines whether draw cursor is hori or vert, then
-    // we draw the opposite map by itself
-
 	player *p1 = &players[PLAYER_A];
 
 	if (device_state.pc10) {
@@ -642,9 +625,8 @@ void state_p1_place (void) {
     return;
 }
 
+// STATE FUNCTION: Player 2 places their ships.
 void state_p2_place (void) {
-    // todo
-
 	player *p2 = &players[PLAYER_B];
 
 	if (device_state.pc10) {
@@ -658,26 +640,23 @@ void state_p2_place (void) {
     return;
 }
 
+// STATE FUNCTION: Player 1 turn to shoot.
 void state_p1_turn (void) {
-    // todo
-    //
-    // done
     if ((device_state.pc10 && !shoot(&players[PLAYER_A].maps[SHOT], players[PLAYER_B].maps[SHIP], PLAYER_A)) || gameWon) { turnEnded = true; }
 
     draw_board(draw_cursor(players[PLAYER_A].maps[SHOT], false));
     return;
 }
 
+// STATE FUNCTION: Player 2 turn to shoot.
 void state_p2_turn (void) {
-    // todo
-    //
-    // done
     if ((device_state.pc10 && !shoot(&players[PLAYER_B].maps[SHOT], players[PLAYER_A].maps[SHIP], PLAYER_B)) || gameWon) { turnEnded = true; }
 
     draw_board(draw_cursor(players[PLAYER_B].maps[SHOT], false));
     return;
 }
 
+// STATE FUNCTION: Result.
 void state_result (void) {
 	INDEX = 0;
 	Music_ON = 1;
@@ -688,33 +667,9 @@ void state_result (void) {
     return;
 }
 
+// STATE FUNCTION: Transition.
 void state_transition (void) {
-    // todo
-    //
-    // done
-    switch (next_state) {
-        case STATE_START:
-            if (device_state.pc11) {
-            // todo
-            }
-            break;
-        case STATE_P1_PLACE:
-            break;
-        case STATE_P2_PLACE:
-            break;
-        case STATE_P1_TURN:
-            break;
-        case STATE_P2_TURN:
-            break;
-        case STATE_RESULT:
-            break;
-        case STATE_TRANSITION:
-            // should never happen
-            break;
-        default:
-            // should never happen
-            break;
-    }
+    // no code needed
     return;
 }
 
@@ -736,9 +691,6 @@ static char ascii_to_seg7(char c) {
     }
 }
 
-/**
- *  this might work?
- */
 void scroll_message(char *message) {
 	Animate_On = 0;
 
