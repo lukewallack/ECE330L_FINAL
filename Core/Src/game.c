@@ -51,6 +51,8 @@ static fn_state state_transition;
 // current state stored inside game_logic, next state needed outside
 static int state = STATE_START;
 static int next_state = STATE_P1_PLACE;
+static bool turnEnded = false;
+static bool gameWon = false;
 
 // map game states to respective functions
 static fn_state *const _pfn_states[] = {
@@ -93,7 +95,7 @@ player players[PLAYER_QUANTITY] = {
         .maps = {
             [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, }, // horizontal[3][8], vertical[2][16]
             [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
-        }
+        },
     },
     [PLAYER_B] = {
 		.boats = 0,
@@ -369,7 +371,7 @@ void game_logic (void) {
         // player 1 places boats
         case STATE_P1_PLACE:
             // transition
-            if (players[PLAYER_A].boats >= 5) { // max boats placed
+            if (players[PLAYER_A].boats >= 7) { // max boats placed
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_PLACE;
@@ -379,7 +381,7 @@ void game_logic (void) {
         // player 2 places boats
         case STATE_P2_PLACE:
             // transition
-            if (players[PLAYER_B].boats >= 5) {
+            if (players[PLAYER_B].boats >= 7) {
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
@@ -389,13 +391,13 @@ void game_logic (void) {
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( 0 ) { // idk yet
+            if ( turnEnded ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
                 scroll_message("P2 SHOOTS");
             }
-            else if ( 0 ) {
+            else if ( turnEnded && gameWon ) {
                 state = STATE_RESULT;
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
@@ -404,12 +406,12 @@ void game_logic (void) {
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( 0 ) { // idk yet
+            if ( turnEnded ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
             }
-            else {
+            else if (turnEnded && gameWon) {
                 state = STATE_RESULT;
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
@@ -450,7 +452,7 @@ int clip(int n, int lower, int upper) {
 /**
  * Draws the cursor.
  */
-map draw_cursor (map currentnormalizedYMap, bool isDoubleSize) {
+map draw_cursor (map currentMap, bool isDoubleSize) {
     int Y = device_state.normalizedY;
     int X = device_state.normalizedX;
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
@@ -512,8 +514,43 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
 }
 
 
-int shoot(map shotMap) {
+bool shoot(map *shotMap, map shipMap, int player) {
     // todo
+    int Y = device_state.normalizedY;
+    int X = device_state.normalizedX;
+    int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
+    bool retVal = false;
+
+    if (horiOrVert) {
+        retVal = determine_shot_state(&(shotMap->horizontal[Y / 2][X / 2]), shipMap.horizontal[Y / 2][X / 2]);
+    } else if (Y < 5 && X < 16) {
+        retVal = determine_shot_state(&(shotMap->vertical[Y / 2][X]), shipMap.vertical[Y / 2][X]);
+    }
+    if (retVal) {
+        if (player == PLAYER_A) {
+            p2->boats--;
+            if (p2->boats == 0) {
+                gameWon = true;
+            }
+        } else {
+            p1->boats--;
+            if (p1->boats == 0) {
+                gameWon = true;
+            }
+        }
+    }
+    return retVal;
+}
+
+bool determine_shot_state(int *shotMapTile, int shipMapTile) {
+    bool retVal = false;
+    if (shipMapTile == SHIP) {
+        *shotMapTile = HIT;
+        retVal = true;
+    } else {
+        *shotMapTile = MISS;
+    }
+    return retVal;
 }
 
 void state_start (void) {
@@ -533,7 +570,7 @@ void state_p1_place (void) {
 
 	if (device_state.pc10) {
         if (place_ship(&p1->maps[SHIP], p1->boats > 2)) {
-            p1->boats++;
+            p1->boats += p1->boats > 2 ? 2 : 1;
         }
 		// maybe else for invalid ship placements
 	}
@@ -549,7 +586,7 @@ void state_p2_place (void) {
 
 	if (device_state.pc10) {
         if (place_ship(&p2->maps[SHIP], p2->boats > 2)) {
-            p2->boats++;
+            p2->boats += p2->boats > 2 ? 2 : 1;
         }
 		// maybe else for invalid ship placements
 	}
@@ -562,6 +599,9 @@ void state_p1_turn (void) {
     // todo
     //
     // done
+    if (device_state.pc10 && !shoot(players[PLAYER_A].maps[SHOT], players[PLAYER_B].maps[SHIP], PLAYER_A)) { turnEnded = true; }
+
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHOT], false));
     return;
 }
 
@@ -569,6 +609,9 @@ void state_p2_turn (void) {
     // todo
     //
     // done
+    if (device_state.pc10 && !shoot(players[PLAYER_B].maps[SHOT], players[PLAYER_A].maps[SHIP], PLAYER_A)) { turnEnded = true; }
+
+    draw_board(draw_cursor(players[PLAYER_B].maps[SHOT], false));
     return;
 }
 

@@ -78,6 +78,7 @@ typedef struct {
 typedef struct {
     int boats;
     map maps[MAP_TYPE_QUANTITY];
+    bool turnEnded;
 } player;
 
 typedef struct {
