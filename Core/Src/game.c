@@ -51,6 +51,8 @@ static fn_state state_transition;
 // current state stored inside game_logic, next state needed outside
 static int state = STATE_START;
 static int next_state = STATE_P1_PLACE;
+static bool turnEnded = false;
+static bool gameWon = false;
 
 // map game states to respective functions
 static fn_state *const _pfn_states[] = {
@@ -93,7 +95,7 @@ player players[PLAYER_QUANTITY] = {
         .maps = {
             [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, }, // horizontal[3][8], vertical[2][16]
             [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
-        }
+        },
     },
     [PLAYER_B] = {
 		.boats = 0,
@@ -103,6 +105,52 @@ player players[PLAYER_QUANTITY] = {
         },
     },
 };
+
+void createMaps() {
+	players[PLAYER_A].boats = 0;
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_A].maps[SHIP].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_A].maps[SHIP].vertical[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_A].maps[SHOT].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_A].maps[SHOT].vertical[i][j] = 0;
+		}
+	}
+
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_B].maps[SHIP].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_B].maps[SHIP].vertical[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_B].maps[SHOT].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_B].maps[SHOT].vertical[i][j] = 0;
+		}
+	}
+
+}
 
 // button debounce function, takes a button, raw value from the IDR, and
 // a timestamp from HAL_GetTick to debounce for DEBOUCE_VALUE time.
@@ -210,7 +258,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_TOP : 0) : 0; // correct?
                 break;
         }
         switch(_map.horizontal[1][i]) {
@@ -228,7 +276,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_MIDDLE : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_MIDDLE : 0) : 0; // correct?
                 break;
         }
         switch(_map.horizontal[2][i]) {
@@ -246,7 +294,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_BOTTOM : 0) : 0; // correct?
                 break;
         }
     }
@@ -267,7 +315,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP_LEFT : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_TOP_LEFT : 0) : 0; // correct?
                 break;
         }
         switch(_map.vertical[0][2 * i + 1]) {
@@ -285,7 +333,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_TOP_RIGHT : 0) : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i]) {
@@ -303,7 +351,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_BOTTOM_LEFT : 0) : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i + 1]) {
@@ -321,7 +369,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? (should_dim ? SEG7_BOTTOM_RIGHT : 0) : 0; // correct?
                 break;
         }
     }
@@ -340,6 +388,7 @@ extern void draw_board (map _map) {
 void normalizePot () {
     device_state.normalizedX = lround((15.0 * device_state._pa[0] / 4095.0));
     device_state.normalizedY = lround((4.0 * device_state._pa[1] / 4095.0));
+    device_state.normalizedY = 4 - device_state.normalizedY;
 }
 
 // Handles game FSM logic. Runs in the main loop within main.c, essentially
@@ -369,7 +418,7 @@ void game_logic (void) {
         // player 1 places boats
         case STATE_P1_PLACE:
             // transition
-            if (players[PLAYER_A].boats >= 5) { // max boats placed
+            if (players[PLAYER_A].boats >= 7) { // max boats placed
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_PLACE;
@@ -379,7 +428,7 @@ void game_logic (void) {
         // player 2 places boats
         case STATE_P2_PLACE:
             // transition
-            if (players[PLAYER_B].boats >= 5) {
+            if (players[PLAYER_B].boats >= 7) {
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
@@ -389,14 +438,16 @@ void game_logic (void) {
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( 0 ) { // idk yet
+            if ( turnEnded && !gameWon ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
                 scroll_message("P2 SHOOTS");
+                turnEnded = false;
             }
-            else if ( 0 ) {
+            else if ( turnEnded ) {
                 state = STATE_RESULT;
+                scroll_message("P1 WINS");
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
             }
@@ -404,13 +455,16 @@ void game_logic (void) {
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( 0 ) { // idk yet
+            if ( turnEnded && !gameWon ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
+                scroll_message("P1 SHOOTS");
+                turnEnded = false;
             }
-            else {
+            else if (turnEnded ) {
                 state = STATE_RESULT;
+                scroll_message("P2 WINS");
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
             }
@@ -418,6 +472,10 @@ void game_logic (void) {
         // game over
         case STATE_RESULT:
             if ( device_state.pc10 ) {
+				createMaps();
+				scroll_message("BATTLE SHIP");
+				gameWon = false;
+				turnEnded = false;
                 state = STATE_START;
                 next_state = STATE_TRANSITION;
             }
@@ -456,7 +514,7 @@ map draw_cursor (map currentMap, bool isDoubleSize) {
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
     if (isDoubleSize) {
         Y = horiOrVert ? Y : 1;
-        X = horiOrVert ? max(X, 13) : X;
+        X = horiOrVert ? min(X, 13) : X;
     }
 
     if (horiOrVert) {
@@ -480,7 +538,7 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
     if (isDoubleSize) {
         Y = horiOrVert ? Y : 1;
-        X = horiOrVert ? max(X, 13) : X;
+        X = horiOrVert ? min(X, 13) : X;
     }
     bool isShip = false;
 
@@ -512,8 +570,42 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
 }
 
 
-int shoot(map shotMap) {
-    // todo
+bool shoot(map *shotMap, map shipMap, int player) {
+    int Y = device_state.normalizedY;
+    int X = device_state.normalizedX;
+    int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
+    bool retVal = false;
+
+    if (horiOrVert) {
+        retVal = determine_shot_state(&shotMap->horizontal[Y / 2][X / 2], shipMap.horizontal[Y / 2][X / 2]);
+    } else if (Y < 5 && X < 16) {
+        retVal = determine_shot_state(&shotMap->vertical[Y / 2][X], shipMap.vertical[Y / 2][X]);
+    }
+    if (retVal) {
+        if (player == PLAYER_A) {
+        	players[PLAYER_B].boats--;
+            if (players[PLAYER_B].boats == 0) {
+                gameWon = true;
+            }
+        } else {
+        	players[PLAYER_A].boats--;
+            if (players[PLAYER_A].boats == 0) {
+                gameWon = true;
+            }
+        }
+    }
+    return retVal;
+}
+
+bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile) {
+    bool retVal = false;
+    if (shipMapTile == BOAT) {
+        *shotMapTile = HIT;
+        retVal = true;
+    } else {
+        *shotMapTile = MISS;
+    }
+    return retVal;
 }
 
 void state_start (void) {
@@ -532,14 +624,13 @@ void state_p1_place (void) {
 	player *p1 = &players[PLAYER_A];
 
 	if (device_state.pc10) {
-		if (place_ship(&p1->maps[SHIP], false)) {
-			p1->boats++;
-		}
+        if (place_ship(&p1->maps[SHIP], p1->boats > 2)) {
+            p1->boats += p1->boats > 2 ? 2 : 1;
+        }
 		// maybe else for invalid ship placements
 	}
 
-    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
-
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], p1->boats > 2));
     return;
 }
 
@@ -549,13 +640,13 @@ void state_p2_place (void) {
 	player *p2 = &players[PLAYER_B];
 
 	if (device_state.pc10) {
-		if (place_ship(&p2->maps[SHIP], false)) {
-			p2->boats++;
-		}
+        if (place_ship(&p2->maps[SHIP], p2->boats > 2)) {
+            p2->boats += p2->boats > 2 ? 2 : 1;
+        }
 		// maybe else for invalid ship placements
 	}
 
-    draw_board(draw_cursor(players[PLAYER_B].maps[SHIP], false));
+    draw_board(draw_cursor(players[PLAYER_B].maps[SHIP], p2->boats > 2));
     return;
 }
 
@@ -563,6 +654,9 @@ void state_p1_turn (void) {
     // todo
     //
     // done
+    if ((device_state.pc10 && !shoot(&players[PLAYER_A].maps[SHOT], players[PLAYER_B].maps[SHIP], PLAYER_A)) || gameWon) { turnEnded = true; }
+
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHOT], false));
     return;
 }
 
@@ -570,6 +664,9 @@ void state_p2_turn (void) {
     // todo
     //
     // done
+    if ((device_state.pc10 && !shoot(&players[PLAYER_B].maps[SHOT], players[PLAYER_A].maps[SHIP], PLAYER_B)) || gameWon) { turnEnded = true; }
+
+    draw_board(draw_cursor(players[PLAYER_B].maps[SHOT], false));
     return;
 }
 

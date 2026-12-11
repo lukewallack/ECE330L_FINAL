@@ -78,6 +78,7 @@ typedef struct {
 typedef struct {
     int boats;
     map maps[MAP_TYPE_QUANTITY];
+    bool turnEnded;
 } player;
 
 typedef struct {
@@ -98,5 +99,7 @@ void normalizePot();
 void scroll_message(char *);
 bool place_ship(map *, bool);
 void determine_cursor_state(char *tile);
+bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile);
+void createMaps();
 
 #endif /* SRC_GAME_H_ */
