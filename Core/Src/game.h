@@ -37,6 +37,7 @@ enum map_segment_e {
     HIT, // bright = 2
     CURSOR, // blinking = 3
     CURSOR_OVERLAP, // blinking + dim = 4
+	BOAT, // ship segment = 5
 };
 
 // ???
@@ -73,6 +74,7 @@ typedef struct {
     unsigned char vertical[2][16];
 } map;
 
+// Player struct. Players have boats and ship/shot maps.
 typedef struct {
     int boats;
     map maps[MAP_TYPE_QUANTITY];
@@ -80,7 +82,7 @@ typedef struct {
 
 typedef struct {
 	bool last_raw;		 // raw button input from IDR
-	bool stable;
+	bool stable;		 // true for one tick when button debounces
 	bool pressed;		 // true after debounce, debounced button val
 	uint32_t last_press; // tick when raw initially changes
 } button;

@@ -39,6 +39,7 @@ int Delay_msec = 0;
 int Delay_counter = 0;
 static char scroll_buffer[MAX_MESSAGE_CHARS + 20];
 
+// state functions
 static fn_state state_start;
 static fn_state state_p1_place;
 static fn_state state_p2_place;
@@ -51,7 +52,7 @@ static fn_state state_transition;
 static int state = STATE_START;
 static int next_state = STATE_P1_PLACE;
 
-// data
+// map game states to respective functions
 static fn_state *const _pfn_states[] = {
     [STATE_START] = state_start,
     [STATE_P1_PLACE] = state_p1_place,
@@ -88,12 +89,14 @@ struct {
 // player data
 player players[PLAYER_QUANTITY] = {
     [PLAYER_A] = {
+    	.boats = 0,
         .maps = {
-            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
+            [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, }, // horizontal[3][8], vertical[2][16]
             [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
         }
     },
     [PLAYER_B] = {
+		.boats = 0,
         .maps = {
             [SHIP] = { .horizontal = { 0 }, .vertical = { 0 }, },
             [SHOT] = { .horizontal = { 0 }, .vertical = { 0 }, }
@@ -183,6 +186,7 @@ extern void draw_board (map _map) {
     unsigned char _board[8] = { 0 };
     bool should_dim = (device_state.time % 5 == 0 );
     bool should_blink = ( (device_state.time / 250) % 2 == 0 );
+    // todo draw ship segments as solid segments when map is a SHIP map.
     // draw the horizontal segments
     for (size_t i = 0; i < 8; i++) {
         // set the top segment based on the horizontal[0] map
@@ -191,6 +195,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_TOP;
                 break;
             case MISS:
@@ -208,6 +213,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_MIDDLE;
                 break;
             case MISS:
@@ -225,6 +231,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_BOTTOM;
                 break;
             case MISS:
@@ -245,6 +252,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_TOP_LEFT;
                 break;
             case MISS:
@@ -262,6 +270,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_TOP_RIGHT;
                 break;
             case MISS:
@@ -279,6 +288,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_BOTTOM_LEFT;
                 break;
             case MISS:
@@ -296,6 +306,7 @@ extern void draw_board (map _map) {
                 _board[i] |= 0;
                 break;
             case HIT:
+            case BOAT:
                 _board[i] |= SEG7_BOTTOM_RIGHT;
                 break;
             case MISS:
@@ -317,11 +328,17 @@ extern void draw_board (map _map) {
     return;
 }
 
+/**
+ * Noramlizes the analog value of PA1 and PA2 into integer values
+ * representing indices for maps.
+ */
 void normalizePot () {
     device_state.normalizedX = lround((15.0 * device_state._pa[0] / 4095.0));
     device_state.normalizedY = lround((4.0 * device_state._pa[1] / 4095.0));
 }
 
+// Handles game FSM logic. Runs in the main loop within main.c, essentially
+// the game tick.
 void game_logic (void) {
     // poll every game frame
     input_poll();
@@ -347,7 +364,7 @@ void game_logic (void) {
         // player 1 places boats
         case STATE_P1_PLACE:
             // transition
-            if ( 0 ) {
+            if (players[PLAYER_A].boats >= 5) { // max boats placed
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_PLACE;
@@ -357,19 +374,21 @@ void game_logic (void) {
         // player 2 places boats
         case STATE_P2_PLACE:
             // transition
-            if ( 0 ) {
+            if (players[PLAYER_B].boats >= 5) {
             	Animate_On = 1;
                 state = STATE_TRANSITION;
-                next_state = STATE_P1_TURN; // ?
+                next_state = STATE_P1_TURN;
+                scroll_message("P1 SHOOTS");
             }
             break;
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( 0 ) {
+            if ( 0 ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
+                scroll_message("P2 SHOOTS");
             }
             else if ( 0 ) {
                 state = STATE_RESULT;
@@ -380,7 +399,7 @@ void game_logic (void) {
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( 0 ) {
+            if ( 0 ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
@@ -461,26 +480,26 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
     bool isShip = false;
 
     if (horiOrVert) {
-        isShip |= shipMap->horizontal[Y / 2][X / 2] == SHIP;
+        isShip |= shipMap->horizontal[Y / 2][X / 2] == BOAT;
         if (!isDoubleSize) {
-            shipMap->horizontal[Y / 2][X / 2] = SHIP;
+            shipMap->horizontal[Y / 2][X / 2] = BOAT;
         } else {
-            isShip |= shipMap->horizontal[Y / 2][(X + 2) / 2] == SHIP;
+            isShip |= shipMap->horizontal[Y / 2][(X + 2) / 2] == BOAT;
             if (!isShip) {
-                shipMap->horizontal[Y / 2][X / 2] = SHIP;
-                shipMap->horizontal[Y / 2][(X + 2) / 2] = SHIP;
+                shipMap->horizontal[Y / 2][X / 2] = BOAT;
+                shipMap->horizontal[Y / 2][(X + 2) / 2] = BOAT;
             }
         }
     }
     else if (Y < 5 && X < 16) {
-        isShip |= shipMap->vertical[Y / 2][X] == SHIP;
+        isShip |= shipMap->vertical[Y / 2][X] == BOAT;
         if (!isDoubleSize) {
-            shipMap->vertical[Y / 2][X] = SHIP;
+            shipMap->vertical[Y / 2][X] = BOAT;
         } else {
-            isShip |= shipMap->vertical[1][X] == SHIP;
+            isShip |= shipMap->vertical[1][X] == BOAT;
             if (!isShip) {
-                shipMap->vertical[0][X] = SHIP;
-                shipMap->vertical[1][X] = SHIP;
+                shipMap->vertical[0][X] = BOAT;
+                shipMap->vertical[1][X] = BOAT;
             }
         }  // correct...?
     }
@@ -505,6 +524,14 @@ void state_p1_place (void) {
     // position of cursor determines whether draw cursor is hori or vert, then
     // we draw the opposite map by itself
 
+	player *p1 = &players[PLAYER_A];
+
+	if (device_state.pc10) {
+		if (place_ship(&p1->maps[SHIP], false)) {
+			p1->boats++;
+		}
+		// maybe else for invalid ship placements
+	}
 
     draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
 
@@ -513,6 +540,16 @@ void state_p1_place (void) {
 
 void state_p2_place (void) {
     // todo
+
+	player *p2 = &players[PLAYER_B];
+
+	if (device_state.pc10) {
+		if (place_ship(&p2->maps[SHIP], false)) {
+			p2->boats++;
+		}
+		// maybe else for invalid ship placements
+	}
+
     draw_board(draw_cursor(players[PLAYER_B].maps[SHIP], false));
     return;
 }
