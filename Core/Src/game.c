@@ -150,10 +150,13 @@ static void poll_switches (void) {
 static void poll_potentiometers (void) {
 
     ADC1->SQR3 = 1; // select ADC channel 0, change to ADC channel 1 for potentiometer
-    HAL_Delay(1);
+    ADC1->SR &= ~(1 << 1); // clear any stale EOC flag
     ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
 
-    HAL_Delay(1);
+    // Wait for conversion to complete (EOC = bit 1), with a timeout so we can't hang
+    unsigned int timeout = 100000;
+    while (!(ADC1->SR & (1 << 1)) && --timeout) { }
+
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
     	// Update PA1 value in device_state
@@ -161,14 +164,16 @@ static void poll_potentiometers (void) {
     }
 
     ADC1->SQR3 = 2; // select ADC channel 0, change to ADC channel 1 for potentiometer
-    HAL_Delay(1);
+    ADC1->SR &= ~(1 << 1); // clear any stale EOC flag
     ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
 
-    HAL_Delay(1);
+    timeout = 100000;
+    while (!(ADC1->SR & (1 << 1)) && --timeout) { }
+
     if (ADC1->SR & 1<<1) // check for conversion completed
     {
         // Update PA2 value in device_state
-        device_state._pa[1] = ADC1->DR;// & 0x0FF0;
+        device_state._pa[1] = ADC1->DR;
     }
     normalizePot();
     return;
@@ -184,7 +189,7 @@ extern void timer_step (void) {
 extern void draw_board (map _map) {
     // initialized data
     unsigned char _board[8] = { 0 };
-    bool should_dim = (device_state.time % 5 == 0 );
+    bool should_dim = (device_state.time % 25 == 0 );
     bool should_blink = ( (device_state.time / 250) % 2 == 0 );
     // todo draw ship segments as solid segments when map is a SHIP map.
     // draw the horizontal segments
@@ -205,7 +210,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_TOP : should_dim ? SEG7_TOP : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP : 0; // correct?
                 break;
         }
         switch(_map.horizontal[1][i]) {
@@ -223,7 +228,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_MIDDLE : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_MIDDLE : should_dim ? SEG7_MIDDLE : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_MIDDLE : 0; // correct?
                 break;
         }
         switch(_map.horizontal[2][i]) {
@@ -241,7 +246,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_BOTTOM : should_dim ? SEG7_BOTTOM : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM : 0; // correct?
                 break;
         }
     }
@@ -262,7 +267,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_TOP_LEFT : should_dim ? SEG7_TOP_LEFT : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP_LEFT : 0; // correct?
                 break;
         }
         switch(_map.vertical[0][2 * i + 1]) {
@@ -280,7 +285,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_TOP_RIGHT : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_TOP_RIGHT : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i]) {
@@ -298,7 +303,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_BOTTOM_LEFT : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM_LEFT : 0; // correct?
                 break;
         }
         switch(_map.vertical[1][2 * i + 1]) {
@@ -316,7 +321,7 @@ extern void draw_board (map _map) {
                 _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : 0;
                 break;
             case CURSOR_OVERLAP:
-                _board[i] |= should_blink ? SEG7_BOTTOM_RIGHT : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
+                _board[i] |= should_blink ? 0 : should_dim ? SEG7_BOTTOM_RIGHT : 0; // correct?
                 break;
         }
     }
