@@ -391,14 +391,16 @@ void game_logic (void) {
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
-            if ( turnEnded ) { // idk yet
+            if ( turnEnded && !gameWon ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
                 scroll_message("P2 SHOOTS");
+                turnEnded = false;
             }
-            else if ( turnEnded && gameWon ) {
+            else if ( turnEnded ) {
                 state = STATE_RESULT;
+                scroll_message("P1 WINS");
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
             }
@@ -406,13 +408,16 @@ void game_logic (void) {
         // player 2 takes a shot
         case STATE_P2_TURN:
             // transition
-            if ( turnEnded ) { // idk yet
+            if ( turnEnded && !gameWon ) { // idk yet
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
+                scroll_message("P1 SHOOTS");
+                turnEnded = false;
             }
-            else if (turnEnded && gameWon) {
+            else if (turnEnded ) {
                 state = STATE_RESULT;
+                scroll_message("P2 WINS");
                 // we don't need a transition state before the end of the game
                 next_state = STATE_TRANSITION;
             }
@@ -515,26 +520,25 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
 
 
 bool shoot(map *shotMap, map shipMap, int player) {
-    // todo
     int Y = device_state.normalizedY;
     int X = device_state.normalizedX;
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
     bool retVal = false;
 
     if (horiOrVert) {
-        retVal = determine_shot_state(&(shotMap->horizontal[Y / 2][X / 2]), shipMap.horizontal[Y / 2][X / 2]);
+        retVal = determine_shot_state(&shotMap->horizontal[Y / 2][X / 2], shipMap.horizontal[Y / 2][X / 2]);
     } else if (Y < 5 && X < 16) {
-        retVal = determine_shot_state(&(shotMap->vertical[Y / 2][X]), shipMap.vertical[Y / 2][X]);
+        retVal = determine_shot_state(&shotMap->vertical[Y / 2][X], shipMap.vertical[Y / 2][X]);
     }
     if (retVal) {
         if (player == PLAYER_A) {
-            p2->boats--;
-            if (p2->boats == 0) {
+        	players[PLAYER_B].boats--;
+            if (players[PLAYER_B].boats == 0) {
                 gameWon = true;
             }
         } else {
-            p1->boats--;
-            if (p1->boats == 0) {
+        	players[PLAYER_A].boats--;
+            if (players[PLAYER_A].boats == 0) {
                 gameWon = true;
             }
         }
@@ -542,9 +546,9 @@ bool shoot(map *shotMap, map shipMap, int player) {
     return retVal;
 }
 
-bool determine_shot_state(int *shotMapTile, int shipMapTile) {
+bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile) {
     bool retVal = false;
-    if (shipMapTile == SHIP) {
+    if (shipMapTile == BOAT) {
         *shotMapTile = HIT;
         retVal = true;
     } else {
@@ -599,7 +603,7 @@ void state_p1_turn (void) {
     // todo
     //
     // done
-    if (device_state.pc10 && !shoot(players[PLAYER_A].maps[SHOT], players[PLAYER_B].maps[SHIP], PLAYER_A)) { turnEnded = true; }
+    if ((device_state.pc10 && !shoot(&players[PLAYER_A].maps[SHOT], players[PLAYER_B].maps[SHIP], PLAYER_A)) || gameWon) { turnEnded = true; }
 
     draw_board(draw_cursor(players[PLAYER_A].maps[SHOT], false));
     return;
@@ -609,7 +613,7 @@ void state_p2_turn (void) {
     // todo
     //
     // done
-    if (device_state.pc10 && !shoot(players[PLAYER_B].maps[SHOT], players[PLAYER_A].maps[SHIP], PLAYER_A)) { turnEnded = true; }
+    if ((device_state.pc10 && !shoot(&players[PLAYER_B].maps[SHOT], players[PLAYER_A].maps[SHIP], PLAYER_B)) || gameWon) { turnEnded = true; }
 
     draw_board(draw_cursor(players[PLAYER_B].maps[SHOT], false));
     return;

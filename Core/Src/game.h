@@ -99,5 +99,6 @@ void normalizePot();
 void scroll_message(char *);
 bool place_ship(map *, bool);
 void determine_cursor_state(char *tile);
+bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile);
 
 #endif /* SRC_GAME_H_ */
