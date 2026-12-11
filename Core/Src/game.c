@@ -577,9 +577,9 @@ bool shoot(map *shotMap, map shipMap, int player) {
     bool retVal = false;
 
     if (horiOrVert) {
-        retVal = determine_shot_state(&shotMap->horizontal[Y / 2][X / 2], shipMap.horizontal[Y / 2][X / 2]);
+        retVal = determine_shot_state(&shotMap->horizontal[Y / 2][X / 2], shipMap.horizontal[Y / 2][X / 2], player);
     } else if (Y < 5 && X < 16) {
-        retVal = determine_shot_state(&shotMap->vertical[Y / 2][X], shipMap.vertical[Y / 2][X]);
+        retVal = determine_shot_state(&shotMap->vertical[Y / 2][X], shipMap.vertical[Y / 2][X], player);
     }
     if (retVal) {
         if (player == PLAYER_A) {
@@ -597,21 +597,29 @@ bool shoot(map *shotMap, map shipMap, int player) {
     return retVal;
 }
 
-bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile) {
+bool determine_shot_state(unsigned char *shotMapTile, char shipMapTile, int player) {
     bool retVal = false;
-    if (shipMapTile == BOAT) {
+    if (shipMapTile == BOAT && *shotMapTile == STILL) {
         *shotMapTile = HIT;
         retVal = true;
-    } else {
+    } else if (*shotMapTile == STILL) {
         *shotMapTile = MISS;
+    } else {
+    	if (player == PLAYER_A) {
+			players[PLAYER_B].boats++;
+		} else {
+			players[PLAYER_A].boats++;
+		}
+    	retVal = true;
     }
     return retVal;
 }
 
 void state_start (void) {
-    // todo
-    // we genuinely don't need any logic in here lol
-    // done
+	INDEX = 0; // reset song index + other song vars
+	TONE = 0;
+	COUNT = 0;
+	Save_Note = Song[0].note;
     return;
 }
 
@@ -671,9 +679,12 @@ void state_p2_turn (void) {
 }
 
 void state_result (void) {
-    // todo
-    //
-    // done
+	INDEX = 0;
+	Music_ON = 1;
+    do {
+    	input_poll();
+    } while (!device_state.pc10); // Halt until button press transitions to next state
+    Music_ON = 0;
     return;
 }
 
