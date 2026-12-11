@@ -106,6 +106,52 @@ player players[PLAYER_QUANTITY] = {
     },
 };
 
+void createMaps() {
+	players[PLAYER_A].boats = 0;
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_A].maps[SHIP].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_A].maps[SHIP].vertical[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_A].maps[SHOT].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_A].maps[SHOT].vertical[i][j] = 0;
+		}
+	}
+
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_B].maps[SHIP].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_B].maps[SHIP].vertical[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 8; j++) {
+			players[PLAYER_B].maps[SHOT].horizontal[i][j] = 0;
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 16; j++) {
+			players[PLAYER_B].maps[SHOT].vertical[i][j] = 0;
+		}
+	}
+
+}
+
 // button debounce function, takes a button, raw value from the IDR, and
 // a timestamp from HAL_GetTick to debounce for DEBOUCE_VALUE time.
 static void debounce_button(button *b, bool raw, uint32_t now) {
@@ -342,6 +388,7 @@ extern void draw_board (map _map) {
 void normalizePot () {
     device_state.normalizedX = lround((15.0 * device_state._pa[0] / 4095.0));
     device_state.normalizedY = lround((4.0 * device_state._pa[1] / 4095.0));
+    device_state.normalizedY = 4 - device_state.normalizedY;
 }
 
 // Handles game FSM logic. Runs in the main loop within main.c, essentially
@@ -425,6 +472,10 @@ void game_logic (void) {
         // game over
         case STATE_RESULT:
             if ( device_state.pc10 ) {
+				createMaps();
+				scroll_message("BATTLE SHIP");
+				gameWon = false;
+				turnEnded = false;
                 state = STATE_START;
                 next_state = STATE_TRANSITION;
             }
