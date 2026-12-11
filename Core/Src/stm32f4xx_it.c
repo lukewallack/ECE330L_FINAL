@@ -242,6 +242,20 @@ if (Animate_On > 0)
 void TIM7_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM7_IRQn 0 */
+    // some bs
+    int potVal;
+    ADC1->SQR3 = 3; // select ADC channel 0, change to ADC channel 1 for potentiometer
+    ADC1->SR &= ~(1 << 1); // clear any stale EOC flag
+    ADC1->CR2 |= 0b1 << 30; // *Start a conversion on ADC1 by forcing bit 30 in CR2 to 1 while keeping other bits unchanged*
+    unsigned int timeout = 100000;
+    while (!(ADC1->SR & (1 << 1)) && --timeout) { }
+
+    if (ADC1->SR & 1<<1) // check for conversion completed
+    {
+        // Update PA1 value in device_state
+        potVal = ADC1->DR;// & 0x0FF0;
+    }
+    potVal = lround((potVal / 4095.0));
 
 	/* Increment TONE counter and dimming ramp counter */
 	TONE++;
@@ -251,7 +265,7 @@ void TIM7_IRQHandler(void)
 	if ((Music_ON > 0) && (Song[INDEX].note > 0) && ((Song[INDEX].tempo/Song[INDEX].size - Song[INDEX].space) > COUNT))
 	{
 
-		if (Song[INDEX].note <= TONE)
+		if (Song[INDEX].note * potVal <= TONE)
 		{
 			GPIOD->ODR ^= 1;
 			TONE = 0;
@@ -272,65 +286,13 @@ void TIM7_IRQHandler(void)
 				}
 	}
 	else if (Music_ON == 0)
-		{
-			TONE = 0;
-			COUNT = 0;
-		}
+    {
+        TONE = 0;
+        COUNT = 0;
+    }
 
 
-	/* This code dims the RGB LEDs using PWM */
-//	if (DIM_Enable > 0)
-//	{
-//		if (RED_BRT <= ramp)
-//		{
-//			GPIOD->ODR |= (1 << 15);
-//		}
-//		else
-//		{
-//			GPIOD->ODR &= ~(1 << 15);
-//		}
-//		if (BLUE_BRT <= ramp)
-//		{
-//			GPIOD->ODR |= (1 << 14);
-//		}
-//		else
-//		{
-//			GPIOD->ODR &= ~(1 << 14);
-//		}
-//		if (GREEN_BRT <= ramp)
-//		{
-//			GPIOD->ODR |= (1 << 13);
-//		}
-//		else
-//		{
-//			GPIOD->ODR &= ~(1 << 13);
-//		}
-//	}
 
-//	if (RED_BRT <= ramp)
-//	{
-//		GPIOD->ODR |= (1 << 15);
-//	}
-//	else
-//	{
-//		GPIOD->ODR &= ~(1 << 15);
-//	}
-//	if (BLUE_BRT <= ramp)
-//	{
-//		GPIOD->ODR |= (1 << 14);
-//	}
-//	else
-//	{
-//		GPIOD->ODR &= ~(1 << 14);
-//	}
-//	if (GREEN_BRT <= ramp)
-//	{
-//		GPIOD->ODR |= (1 << 13);
-//	}
-//	else
-//	{
-//		GPIOD->ODR &= ~(1 << 13);
-//	}
 	GPIOD->ODR |= 0b111111 << 10; // turn off really bright RGB's
 
 
