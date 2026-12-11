@@ -341,10 +341,6 @@ void game_logic (void) {
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_PLACE;
-                /*
-                    will start scrolling msg on each transition only putting that one
-                    here for now as I'm not sure the function works yet
-                 */
                 scroll_message("P1 PLACE SHIPS");
             }
             break;
@@ -355,6 +351,7 @@ void game_logic (void) {
             	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_PLACE;
+                scroll_message("P2 PLACE SHIPS");
             }
             break;
         // player 2 places boats
@@ -507,8 +504,8 @@ void state_p1_place (void) {
     // poll inputs for position and normalize them, passing into draw cursor
     // position of cursor determines whether draw cursor is hori or vert, then
     // we draw the opposite map by itself
-    //
-    // done
+
+
     draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
 
     return;
