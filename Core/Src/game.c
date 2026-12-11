@@ -35,7 +35,8 @@ static fn_state state_result;
 static fn_state state_transition;
 
 // current state stored inside game_logic, next state needed outside
-static int next_state;
+static int state = STATE_START;
+static int next_state = STATE_P1_PLACE;
 
 // data
 static fn_state *const _pfn_states[] = {
@@ -304,14 +305,11 @@ extern void draw_board (map _map) {
 }
 
 void normalizePot () {
-    device_state.normalizedX = lround((15 * device_state._pa[0] / 4095.0));
+    device_state.normalizedX = lround((15.0 * device_state._pa[0] / 4095.0));
     device_state.normalizedY = lround((4.0 * device_state._pa[1] / 4095.0));
 }
 
 void game_logic (void) {
-    // static data
-    static int state = STATE_START;
-    next_state = STATE_P1_PLACE;
     // poll every game frame
     input_poll();
     // update
@@ -327,33 +325,39 @@ void game_logic (void) {
             break;
         case STATE_START:
             if (device_state.pc10) {
+            	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_PLACE;
                 /*
                     will start scrolling msg on each transition only putting that one
                     here for now as I'm not sure the function works yet
                  */
-                // scroll_message ("P1 PLACE SHIPS", 14);
+                scroll_message("P1 PLACE SHIPS", 14);
             }
             break;
         // player 1 places boats
         case STATE_P1_PLACE:
             // transition
-            if ( 0 )
+            if ( 0 ) {
+            	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_PLACE;
+            }
             break;
         // player 2 places boats
         case STATE_P2_PLACE:
             // transition
-            if ( 0 )
+            if ( 0 ) {
+            	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN; // ?
+            }
             break;
         // player 1 takes a shot
         case STATE_P1_TURN:
             // transition
             if ( 0 ) {
+            	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P2_TURN;
             }
@@ -367,6 +371,7 @@ void game_logic (void) {
         case STATE_P2_TURN:
             // transition
             if ( 0 ) {
+            	Animate_On = 1;
                 state = STATE_TRANSITION;
                 next_state = STATE_P1_TURN;
             }
