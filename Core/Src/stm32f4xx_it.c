@@ -279,33 +279,61 @@ void TIM7_IRQHandler(void)
 
 
 	/* This code dims the RGB LEDs using PWM */
-	if (DIM_Enable > 0)
-	{
-		if (RED_BRT <= ramp)
-		{
-			GPIOD->ODR |= (1 << 15);
-		}
-		else
-		{
-			GPIOD->ODR &= ~(1 << 15);
-		}
-		if (BLUE_BRT <= ramp)
-		{
-			GPIOD->ODR |= (1 << 14);
-		}
-		else
-		{
-			GPIOD->ODR &= ~(1 << 14);
-		}
-		if (GREEN_BRT <= ramp)
-		{
-			GPIOD->ODR |= (1 << 13);
-		}
-		else
-		{
-			GPIOD->ODR &= ~(1 << 13);
-		}
-	}
+//	if (DIM_Enable > 0)
+//	{
+//		if (RED_BRT <= ramp)
+//		{
+//			GPIOD->ODR |= (1 << 15);
+//		}
+//		else
+//		{
+//			GPIOD->ODR &= ~(1 << 15);
+//		}
+//		if (BLUE_BRT <= ramp)
+//		{
+//			GPIOD->ODR |= (1 << 14);
+//		}
+//		else
+//		{
+//			GPIOD->ODR &= ~(1 << 14);
+//		}
+//		if (GREEN_BRT <= ramp)
+//		{
+//			GPIOD->ODR |= (1 << 13);
+//		}
+//		else
+//		{
+//			GPIOD->ODR &= ~(1 << 13);
+//		}
+//	}
+
+//	if (RED_BRT <= ramp)
+//	{
+//		GPIOD->ODR |= (1 << 15);
+//	}
+//	else
+//	{
+//		GPIOD->ODR &= ~(1 << 15);
+//	}
+//	if (BLUE_BRT <= ramp)
+//	{
+//		GPIOD->ODR |= (1 << 14);
+//	}
+//	else
+//	{
+//		GPIOD->ODR &= ~(1 << 14);
+//	}
+//	if (GREEN_BRT <= ramp)
+//	{
+//		GPIOD->ODR |= (1 << 13);
+//	}
+//	else
+//	{
+//		GPIOD->ODR &= ~(1 << 13);
+//	}
+	GPIOD->ODR |= 0b111111 << 10; // turn off really bright RGB's
+
+
   /* USER CODE END TIM7_IRQn 0 */
   HAL_TIM_IRQHandler(&htim7);
   /* USER CODE BEGIN TIM7_IRQn 1 */
