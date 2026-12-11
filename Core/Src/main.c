@@ -88,12 +88,12 @@ int Save_Note = 0;
 int Vibrato_Depth = 1;
 int Vibrato_Rate = 40;
 int Vibrato_Count = 0;
-extern char Animate_On = 0; // extern so we can access it in game.c
-char Message_Length = 0;
-char *Message_Pointer;
-char *Save_Pointer;
-int Delay_msec = 0;
-int Delay_counter = 0;
+//extern char Animate_On = 0; // extern so we can access it in game.c
+//char Message_Length = 0;
+//char *Message_Pointer;
+//char *Save_Pointer;
+//int Delay_msec = 0;
+//int Delay_counter = 0;
 
 /* battleship message */
 extern char Message[] = // extern so we can access it in game.c
@@ -170,11 +170,12 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  Message_Pointer = &Message[0];
-  Save_Pointer = &Message[0];
-  Message_Length = sizeof(Message)/sizeof(Message[0]);
-  Delay_msec = 200;
-  Animate_On = 1;
+//  Message_Pointer = &Message[0];
+//  Save_Pointer = &Message[0];
+//  Message_Length = sizeof(Message)/sizeof(Message[0]);
+//  Delay_msec = 200;
+//  Animate_On = 1;
+  scroll_message("battle ship");
 
   // Main loop
   while (1) {

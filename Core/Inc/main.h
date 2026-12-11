@@ -60,13 +60,13 @@ extern int Save_Note;
 extern int Vibrato_Depth;
 extern int Vibrato_Rate;
 extern int Vibrato_Count;
-extern char Animate_On;
+//extern char Animate_On;
 extern char Music_ON;
-extern char Message_Length;
-extern char *Save_Pointer;
-extern char *Message_Pointer;
-extern int Delay_msec;
-extern int Delay_counter;
+//extern char Message_Length;
+//extern char *Save_Pointer;
+//extern char *Message_Pointer;
+//extern int Delay_msec;
+//extern int Delay_counter;
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/

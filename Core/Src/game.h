@@ -15,6 +15,14 @@
 #include "seg7.h"
 #include <stdbool.h>
 
+// variable declarations
+extern char Animate_On;
+extern char Message_Length;
+extern char *Save_Pointer;
+extern char *Message_Pointer;
+extern int Delay_msec;
+extern int Delay_counter;
+
 // enumeration definitions
 enum player_e {
     PLAYER_A, // <- 0
@@ -85,7 +93,7 @@ void game_logic( void ); // TEMPORARY, THIS IS BAD. avoid directly accessing gam
 extern void timer_step ( void );
 map draw_cursor (map, bool);
 void normalizePot();
-void scroll_message(char *, int);
+void scroll_message(char *);
 bool place_ship(map *, bool);
 void determine_cursor_state(char *tile);
 

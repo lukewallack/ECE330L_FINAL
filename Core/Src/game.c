@@ -15,8 +15,12 @@
 
 // headers
 #include "game.h"
+#include "main.h"
 #include <math.h>
+
+// constant definitions
 #define DEBOUNCE_VALUE 30
+#define MAX_MESSAGE_CHARS 80
 
 // forward declarations
 static void poll_switches ( void );
@@ -25,6 +29,15 @@ static void store_message ( const char *p_message );
 
 // buttons
 static button btn10, btn11; // pc10/pc11 buttons
+
+// message related variables
+extern char Animate_On = 0;
+char Message_Length = 0;
+char *Message_Pointer;
+char *Save_Pointer;
+int Delay_msec = 0;
+int Delay_counter = 0;
+static char scroll_buffer[MAX_MESSAGE_CHARS + 20];
 
 static fn_state state_start;
 static fn_state state_p1_place;
@@ -332,7 +345,7 @@ void game_logic (void) {
                     will start scrolling msg on each transition only putting that one
                     here for now as I'm not sure the function works yet
                  */
-                scroll_message("P1 PLACE SHIPS", 14);
+                scroll_message("P1 PLACE SHIPS");
             }
             break;
         // player 1 places boats
@@ -559,19 +572,48 @@ void state_transition (void) {
 }
 
 /**
+ * helper to convert ascii characters to CHAR_ types defined in
+ * `seg7.h`.
+ */
+static char ascii_to_seg7(char c) {
+    if (c >= '0' && c <= '9') return CHAR_0 + (c - '0');
+    if (c >= 'A' && c <= 'Z') return CHAR_A + (c - 'A');
+    if (c >= 'a' && c <= 'z') return CHAR_A + (c - 'a');
+
+    switch (c) {
+        case '.': return DOT;
+        case '=': return EQUAL;
+        case '-': return DASH;
+        case '_': return UNDER;
+        default:  return SPACE;
+    }
+}
+
+/**
  *  this might work?
  */
-void scroll_message (char *message, int n) {
-    char messageArr[n + 20];
+void scroll_message(char *message) {
+	Animate_On = 0;
+
+	// get length of message string
+    int n = 0;
+    while (message[n] != '\0' && n < MAX_MESSAGE_CHARS) n++;
+
+	// Construct a new message array consisting of message padded with 10 spaces.
     for (int i = 0; i < 10; i++) {
-        messageArr[i] = SPACE; // not sure if this will work we might have to #include "main.h"
+        scroll_buffer[i] = SPACE;
     }
     for (int i = 10; i < n + 10; i++) {
-        messageArr[i] = message[i - 10];
+        scroll_buffer[i] = ascii_to_seg7(message[i - 10]);
     }
     for (int i = n + 10; i < n + 20; i++) {
-        messageArr[i] = SPACE;
+        scroll_buffer[i] = SPACE;
     }
+
+    Message_Pointer = &scroll_buffer[0];
+    Save_Pointer = &scroll_buffer[0];
+    Message_Length = n + 20;
+    Delay_msec = 200;
     Animate_On = 1;
 }
 
