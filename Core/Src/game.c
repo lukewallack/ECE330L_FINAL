@@ -135,8 +135,8 @@ static void poll_switches (void) {
     inputData &= 0b11; // we only care about the first two bits
 
     uint32_t now = HAL_GetTick(); // current time, used to find deltaTime in debounce
-    debounce_button(&btn10, inputData & 0b1, now);
-    debounce_button(&btn11, (inputData >> 1) & 0b1, now);
+    debounce_button(&btn10, !(inputData & 0b1), now);
+    debounce_button(&btn11, !((inputData >> 1) & 0b1), now);
 
     device_state.pc10 = btn10.pressed;
     device_state.pc11 = btn11.pressed;
