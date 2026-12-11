@@ -532,20 +532,13 @@ void state_p1_place (void) {
 	player *p1 = &players[PLAYER_A];
 
 	if (device_state.pc10) {
-		if (p1->boats < 4) {
-            if (place_ship(&p1->maps[SHIP], false)) {
-                p1->boats++;
-            }
-        } else {
-            if (place_ship(&p1->maps[SHIP], true)) {
-                p1->boats++;
-            }
+        if (place_ship(&p1->maps[SHIP], p1->boats < 4)) {
+            p1->boats++;
         }
-
 		// maybe else for invalid ship placements
 	}
 
-    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], false));
+    draw_board(draw_cursor(players[PLAYER_A].maps[SHIP], p1->boats < 4));
 
     return;
 }
@@ -560,10 +553,8 @@ void state_p2_place (void) {
             if (place_ship(&p2->maps[SHIP], false)) {
                 p2->boats++;
             }
-        } else {
-            if (place_ship(&p2->maps[SHIP], true)) {
-                p2->boats++;
-            }
+        } else if (place_ship(&p2->maps[SHIP], true)) {
+            p2->boats++;
         }
 		// maybe else for invalid ship placements
 	}
