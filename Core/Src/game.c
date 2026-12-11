@@ -430,7 +430,7 @@ map draw_cursor (map currentMap, bool isDoubleSize) {
         if (isDoubleSize) { determine_cursor_state(&currentMap.horizontal[Y / 2][(X + 2) / 2]); } // correct?
     } else if (Y < 5 && X < 16) {
         determine_cursor_state(&currentMap.vertical[Y / 2][X]);
-        if (isDoubleSize) { determine_cursor_state(&currentMap.vertical[3][X]); }  // correct.
+        if (isDoubleSize) { determine_cursor_state(&currentMap.vertical[1][X]); }  // correct.
     }
     return currentMap;
 }
@@ -452,19 +452,27 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
 
     if (horiOrVert) {
         isShip |= shipMap->horizontal[Y / 2][X / 2] == SHIP;
-        shipMap->horizontal[Y / 2][X / 2] = SHIP;
-        if (isDoubleSize && !isShip) {
+        if (!isDoubleSize) {
+            shipMap->horizontal[Y / 2][X / 2] = SHIP;
+        } else {
             isShip |= shipMap->horizontal[Y / 2][(X + 2) / 2] == SHIP;
-            shipMap->horizontal[Y / 2][(X + 2) / 2] = SHIP;
-        } // correct?
+            if (!isShip) {
+                shipMap->horizontal[Y / 2][X / 2] = SHIP;
+                shipMap->horizontal[Y / 2][(X + 2) / 2] = SHIP;
+            }
+        }
     }
     else if (Y < 5 && X < 16) {
         isShip |= shipMap->vertical[Y / 2][X] == SHIP;
-        shipMap->vertical[Y / 2][X] = SHIP;
-        if (isDoubleSize && !isShip) {
-            isShip |= shipMap->vertical[3][X] == SHIP;
-            isShip |= shipMap->vertical[3][X] = SHIP;
-        }  // correct.
+        if (!isDoubleSize) {
+            shipMap->vertical[Y / 2][X] = SHIP;
+        } else {
+            isShip |= shipMap->vertical[1][X] == SHIP;
+            if (!isShip) {
+                shipMap->vertical[0][X] = SHIP;
+                shipMap->vertical[1][X] = SHIP;
+            }
+        }  // correct...?
     }
     return !isShip;
 }
