@@ -450,7 +450,7 @@ int clip(int n, int lower, int upper) {
 /**
  * Draws the cursor.
  */
-map draw_cursor (map currentMap, bool isDoubleSize) {
+map draw_cursor (map currentnormalizedYMap, bool isDoubleSize) {
     int Y = device_state.normalizedY;
     int X = device_state.normalizedX;
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
@@ -480,7 +480,7 @@ bool place_ship(map *shipMap, bool isDoubleSize) {
     int horiOrVert = Y % 2 == 0 && Y < 5 && X < 16 ? 1 : 0; // 1 = horizontal, 0 = vertical
     if (isDoubleSize) {
         Y = horiOrVert ? Y : 1;
-        X = horiOrVert ? max(X, 13) : X;
+        X = horiOrVert ? min(X, 13) : X;
     }
     bool isShip = false;
 
